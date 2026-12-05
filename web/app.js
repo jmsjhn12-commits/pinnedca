@@ -113,12 +113,29 @@ async function loadStats() {
   const pads = stats.backfill.launchpads;
   const pct = pads.length ? pads.reduce((a, x) => a + x.progress, 0) / pads.length : 0;
   $("#t-pads").textContent = fmt(pads.length);
+  renderScope(); renderFootPads(pads);
   $("#t-tokens").textContent = fmt(stats.tokens);
   countUp($("#t-official"), stats.official.issuer + stats.official.creatorVerified);
   const fresh = stats.live.at && Date.now() - stats.live.at < 60_000;
   $("#announce-text").textContent = !fresh ? "Reconnecting to Robinhood Chain…"
     : stats.backfill.done ? `Live · block ${fmt(stats.live.head)} · ${fmt(stats.tokens)} contracts indexed`
       : `Live · reading launch history: ${pct.toFixed(0)}% · ${fmt(stats.labelled)} contracts labelled so far`;
+}
+
+// what one wallet scan reads (real counts from the index)
+function renderScope() {
+  const off = stats.official.issuer + stats.official.creatorVerified, sc = stats.scope || {};
+  if (sc.copies == null) return;
+  const total = off + sc.copies + sc.launches7d, max = Math.max(off, sc.copies, sc.launches7d) || 1;
+  countUp($("#sc-off"), off); countUp($("#sc-copies"), sc.copies); countUp($("#sc-7d"), sc.launches7d); countUp($("#sc-total"), total);
+  for (const [id, v] of [["sc-off-b", off], ["sc-copies-b", sc.copies], ["sc-7d-b", sc.launches7d]]) $("#" + id).style.setProperty("--w", `${Math.max(2, (v / max) * 100)}%`);
+}
+// footer: every launchpad the index reads, busiest first
+function renderFootPads(pads) {
+  const l = pads.filter((p) => p.tokens > 0).sort((a, b) => b.tokens - a.tokens);
+  if (!l.length) return;
+  $("#foot-pads").innerHTML = l.slice(0, 14).map((p) => `<li><span>${esc(p.name)}</span><b>${fmt(p.tokens)}</b></li>`).join("")
+    + (l.length > 14 ? `<li class="more"><span>+${l.length - 14} more</span><b>${fmt(l.slice(14).reduce((a, p) => a + p.tokens, 0))}</b></li>` : "");
 }
 
 // ---------- activity: launches per minute, last hour ----------
@@ -763,6 +780,11 @@ function test() {
 $("#tt").addEventListener("input", test);
 $("#try-chips").innerHTML = ["ΡΕΡΕ", "PEPE2", "S0L", "TSLA OFFICIAL", "ＴＳＬＡ", "WAR​REN"].map((t) => `<button class="chip" type="button" data-t="${esc(t)}">${esc(t.replace("​", "·"))}</button>`).join("");
 $("#try-chips").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { $("#tt").value = b.dataset.t; test(); } });
+$("#tricks").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  $("#tt").value = b.dataset.t; test();
+  for (const x of $("#tricks").querySelectorAll("button")) x.classList.toggle("on", x === b);
+});
 test();
 
 // ---------- how it works ----------
@@ -908,7 +930,9 @@ function renderWatch() {
       <div class="wm"><span>Liquidity <b>${m ? (m.liquidityUsd == null ? "—" : usd(m.liquidityUsd)) : "…"}</b></span><span>24h trades <b>${m ? fmt(m.swaps24h) : "…"}</b></span></div>
       <span class="mono small">${esc(short(w.address))}</span>
     </div>`;
-  }).join("");
+  }).join("")
+    // empty slots: show where the next starred contracts go and how to add one
+    + Array.from({ length: Math.max(1, 4 - l.length) }, (_, i) => `<div class="wcard wslot" aria-hidden="${i ? "true" : "false"}"><span class="wslot-star">☆</span>${i ? "" : `<p>Star any contract from the live feed or a check. It's re-checked every minute.</p><a href="#live">Open the live feed →</a>`}</div>`).join("");
 }
 let watchBusy = false;
 async function refreshWatch() {

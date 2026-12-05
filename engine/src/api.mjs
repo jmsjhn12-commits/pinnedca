@@ -120,6 +120,7 @@ export function makeApi(ctx) {
       tokens: hv.estimate ? hv.rowid : hv.tokens + (fresh.n || 0),
       labelled: hv.labelled + (fresh.m || 0),
       metadataPending: hv.metadataPending,
+      scope: { copies: hv.copies ?? null, launches7d: hv.launches7d ?? null, at: hv.at ?? null },
       official: { issuer: c("SELECT COUNT(*) n FROM official WHERE tier = 0"), creatorVerified: c("SELECT COUNT(*) n FROM official WHERE tier = 1") },
       claimsOpen: c("SELECT COUNT(*) n FROM claims WHERE status IN ('signed','contested')"),
       backfill: {

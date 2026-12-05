@@ -16,7 +16,7 @@
 <link rel="preload" href="/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ShareTechMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=3">
-<link rel="stylesheet" href="/glitch.css?v=21">
+<link rel="stylesheet" href="/glitch.css?v=23">
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -102,6 +102,8 @@
 
   <!-- WALLET CHECK -->
   <section class="wrap sec" id="wallet">
+    <div class="wallet-top">
+    <div class="wallet-main">
     <div class="sec-head">
       <div>
         <p class="eyebrow"><span class="dot m" aria-hidden="true"></span>WALLET_CHECK</p>
@@ -116,6 +118,20 @@
       <button class="btn btn-ghost" type="button" id="w-connect">Use my wallet</button>
     </form>
     <p class="small">Read-only: nothing to sign, nothing leaves your browser except the address.</p>
+    </div>
+    <aside class="scope" aria-label="What one wallet scan reads">
+      <p class="mono-label">_ONE_SCAN_READS</p>
+      <ol class="scope-rows">
+        <li><span class="sc-n" id="sc-off">—</span><span class="sc-t">official contracts<em>the real one for each ticker</em></span><i class="sc-bar ok" id="sc-off-b"></i></li>
+        <li><span class="sc-n bad" id="sc-copies">—</span><span class="sc-t">contracts reusing an official ticker<em>the copies you might be holding</em></span><i class="sc-bar bad" id="sc-copies-b"></i></li>
+        <li><span class="sc-n" id="sc-7d">—</span><span class="sc-t">launches from the last 7 days<em>where new copies show up first</em></span><i class="sc-bar" id="sc-7d-b"></i></li>
+      </ol>
+      <p class="scope-sum"><span>Balances read per scan</span><b id="sc-total">—</b></p>
+      <ol class="scope-flow" aria-label="How the scan works">
+        <li><b>01</b> read balance</li><li><b>02</b> match label</li><li><b>03</b> point to the real CA</li>
+      </ol>
+    </aside>
+    </div>
     <div id="wallet-out" aria-live="polite"></div>
   </section>
 
@@ -188,7 +204,15 @@
       <p class="eyebrow"><span class="dot v" aria-hidden="true"></span>LOOKALIKE_TESTER</p>
       <h2 class="reveal">ΡΕΡΕ is not PEPE</h2>
       <p class="sub">Copies hide behind letters from other alphabets, invisible characters and endings like “2”, “NEW” or “OFFICIAL”. Type any ticker to see what PinnedCA reads. It's the same code the engine runs.</p>
-      <div class="try" id="try-chips"></div>
+      <div class="try" id="try-chips" hidden></div>
+      <ul class="tricks" id="tricks" aria-label="Tricks copies use; click one to test it">
+        <li><button type="button" data-t="ΡΕΡΕ"><span class="tk-n">01</span><span class="tk-name">Other alphabets</span><code>ΡΕΡΕ</code><span class="tk-arrow">reads as</span><code class="ok">PEPE</code></button></li>
+        <li><button type="button" data-t="ＴＳＬＡ"><span class="tk-n">02</span><span class="tk-name">Full-width letters</span><code>ＴＳＬＡ</code><span class="tk-arrow">reads as</span><code class="ok">TSLA</code></button></li>
+        <li><button type="button" data-t="WAR&#8203;REN"><span class="tk-n">03</span><span class="tk-name">Invisible characters</span><code>WAR·REN</code><span class="tk-arrow">reads as</span><code class="ok">WARREN</code></button></li>
+        <li><button type="button" data-t="PEPE2"><span class="tk-n">04</span><span class="tk-name">Version endings</span><code>PEPE2</code><span class="tk-arrow">reads as</span><code class="ok">PEPE</code></button></li>
+        <li><button type="button" data-t="TSLA OFFICIAL"><span class="tk-n">05</span><span class="tk-name">“Official” bait</span><code>TSLA OFFICIAL</code><span class="tk-arrow">reads as</span><code class="ok">TSLA</code></button></li>
+        <li><button type="button" data-t="S0L"><span class="tk-n">06</span><span class="tk-name">Digit for a letter</span><code>S0L</code><span class="tk-arrow">reads as</span><code class="ok">SOL</code></button></li>
+      </ul>
     </div>
     <div class="card tester">
       <label class="mono-label" for="tt">Ticker</label>
@@ -230,6 +254,11 @@
         <li>Your project's X account or website</li>
         <li>No fee. No token. Nothing to approve.</li>
       </ul>
+      <figure class="claim-preview">
+        <figcaption class="mono-label">_WHAT_BUYERS_SEE · live card of $TSLA</figcaption>
+        <iframe src="/embed/0x322f0929c4625ed5bad873c95208d54e1c003b2d" width="360" height="132" loading="lazy" title="Example of the official-contract card" style="border:0"></iframe>
+        <p class="small">Once your claim is official, the same card, with your ticker and contract, can sit on your own site. Its label updates itself.</p>
+      </figure>
     </div>
     <div class="card claim">
       <ol class="claim-steps">
@@ -341,6 +370,10 @@ or loses its status</pre></div>
       <p class="small">Labels describe contracts, not people. They are information, not investment advice. “Official” means the issuer lists the contract, or its creator wallet signed and the project confirmed it publicly. It does not mean a token is safe or a good buy.</p>
       <p class="small">Independent project. Not affiliated with Robinhood Markets, Inc. Data: on-chain launch events of every indexed launchpad, the issuer's public stock-token registry.</p>
     </div>
+    <div class="foot-pads">
+      <p class="mono-label">_INDEXED_LAUNCHPADS</p>
+      <ul id="foot-pads"><li class="small">Loading…</li></ul>
+    </div>
     <div class="foot-links">
       <a href="/method.html">How we decide</a><a href="/tokenlist.json">Token list</a><a href="/api/stats">Index status</a><a href="/api/changelog">Change log</a><a href="#claim">Claim a token</a>
     </div>
@@ -348,6 +381,6 @@ or loses its status</pre></div>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="/app.js?v=26"></script>
+<script type="module" src="/app.js?v=27"></script>
 </body>
 </html>

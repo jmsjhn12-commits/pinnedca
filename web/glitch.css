@@ -550,3 +550,75 @@ h1 { color: var(--white); background: none; -webkit-background-clip: initial; ba
 /* mid-size screens: 8 section links don't fit next to the CTA; keep the main ones (the rest stay reachable by scrolling) */
 @media (min-width: 861px) and (max-width: 1360px) { .nav .links a:nth-child(n+6) { display: none; } .nav-in { gap: 20px; } }
 @media (min-width: 861px) and (max-width: 1080px) { .nav .links a:nth-child(n+5) { display: none; } }
+
+/* ================= density pass ================= */
+/* big outlined section numbers: fill the empty right side of each section head, terminal-index style */
+body { counter-reset: sec; }
+main > section.sec:not([hidden]):not(#verdict-sec) { counter-increment: sec; position: relative; }
+main > section.sec:not([hidden]):not(#verdict-sec)::before {
+  content: counter(sec, decimal-leading-zero); position: absolute; top: 46px; right: clamp(16px, 3vw, 56px);
+  font-family: var(--display, "Anton", sans-serif); font-size: clamp(90px, 10vw, 200px); line-height: .8; letter-spacing: -.02em;
+  color: transparent; -webkit-text-stroke: 1px rgba(74, 222, 128, .16); pointer-events: none; z-index: 0;
+}
+main > section.sec > * { position: relative; z-index: 1; }
+@media (max-width: 860px) { main > section.sec::before { display: none; } }
+
+/* wallet: form left, scan scope right */
+.wallet-top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: clamp(24px, 4vw, 64px); align-items: end; }
+.wallet-main .wallet-form { margin-top: 8px; }
+.scope { border: 1px solid var(--rule); background: linear-gradient(180deg, rgba(74,222,128,.04), transparent 60%); padding: 20px 22px; position: relative; }
+.scope::before, .scope::after { content: ""; position: absolute; width: 12px; height: 12px; border: 2px solid var(--neon); }
+.scope::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.scope::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+.scope-rows { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
+.scope-rows li { display: grid; grid-template-columns: 9ch 1fr; gap: 4px 14px; align-items: baseline; }
+.sc-n { font-family: var(--display, "Anton", sans-serif); font-size: 30px; line-height: 1; color: var(--white); text-align: right; }
+.sc-n.bad { color: var(--alert); }
+.sc-t { font-size: 13px; color: var(--cloud); }
+.sc-t em { display: block; font-style: normal; font-size: 11px; color: var(--steel); }
+.sc-bar { grid-column: 2; height: 4px; background: var(--charcoal); position: relative; overflow: hidden; }
+.sc-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--steel); transition: width .9s var(--ease, ease); }
+.sc-bar.ok::after { background: var(--neon); } .sc-bar.bad::after { background: var(--alert); }
+.scope-sum { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed var(--rule); margin: 16px 0 0; padding-top: 12px; font-size: 12px; color: var(--steel); text-transform: uppercase; letter-spacing: .08em; }
+.scope-sum b { font-family: var(--display, "Anton", sans-serif); font-size: 26px; color: var(--neon); letter-spacing: 0; }
+.scope-flow { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0 0; padding: 0; }
+.scope-flow li { border: 1px solid var(--charcoal); padding: 8px; font-size: 11px; color: var(--cloud); text-transform: uppercase; letter-spacing: .06em; position: relative; }
+.scope-flow li b { display: block; color: var(--neon); font-weight: 400; }
+.scope-flow li + li::before { content: "→"; position: absolute; left: -10px; top: 50%; transform: translateY(-50%); color: var(--neon); font-size: 11px; }
+@media (max-width: 960px) { .wallet-top { grid-template-columns: 1fr; } }
+
+/* watchlist slots */
+.wslot { border-style: dashed; background: transparent; place-content: center; text-align: center; min-height: 150px; color: var(--steel); }
+.wslot-star { font-size: 26px; color: var(--charcoal); }
+.wslot p { margin: 0; font-size: 12px; }
+.wslot a { color: var(--neon); font-size: 12px; }
+.wslot:not(:has(p)) { opacity: .5; }
+
+/* lookalike tricks */
+.tricks { list-style: none; margin: 20px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.tricks li { border-bottom: 1px solid var(--rule); }
+.tricks button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 3ch minmax(0, 1.3fr) minmax(0, 1fr) auto minmax(0, .8fr); gap: 12px; align-items: center; padding: 11px 8px; font-size: 13px; color: var(--cloud); transition: background .15s, color .15s; }
+.tricks button:hover, .tricks button.on { background: rgba(74, 222, 128, .07); color: var(--white); }
+.tricks button:focus-visible { outline: 2px solid var(--neon); outline-offset: -2px; }
+.tricks .tk-n { color: var(--neon); font-size: 11px; }
+.tricks code { font-family: var(--mono); color: var(--alert); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tricks code.ok { color: var(--neon); }
+.tricks .tk-arrow { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--steel); }
+.tricks .tk-arrow::after { content: " →"; color: var(--neon); }
+@media (max-width: 520px) { .tricks button { grid-template-columns: 3ch 1fr auto; } .tricks .tk-arrow, .tricks code.ok { display: none; } }
+
+/* claim: the real card a project gets */
+.claim-preview { margin: 28px 0 0; padding: 18px; border: 1px dashed var(--rule); max-width: 420px; }
+.claim-preview iframe { display: block; width: 100%; max-width: 360px; margin: 10px 0; background: transparent; }
+.claim-preview .small { margin: 0; }
+
+/* footer: indexed launchpads */
+@media (min-width: 861px) { .foot-in { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) auto; gap: clamp(24px, 4vw, 72px); align-items: start; } }
+.foot-pads ul { list-style: none; margin: 10px 0 0; padding: 0; columns: 2; column-gap: 28px; }
+.foot-pads li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--charcoal); font-size: 12px; color: var(--cloud); break-inside: avoid; }
+.foot-pads li b { color: var(--neon); font-weight: 400; font-family: var(--mono); }
+.foot-pads li.more span { color: var(--steel); }
+@media (max-width: 520px) { .foot-pads ul { columns: 1; } }
+/* numbers sit in the gap above each section, clear of toggles and cards */
+main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 8px; font-size: clamp(64px, 6vw, 112px); }
+.wallet-top { align-items: center; }

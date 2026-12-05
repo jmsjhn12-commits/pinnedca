@@ -13,6 +13,9 @@ const out = {
   tokens: n("SELECT COUNT(*) n FROM tokens WHERE launchpad <> 'registry'"),
   labelled: n("SELECT COUNT(*) n FROM tokens WHERE meta = 1"),
   metadataPending: n("SELECT COUNT(*) n FROM tokens WHERE meta = 0"),
+  // what one wallet scan reads besides the officials: every other contract on an official ticker, and the last 7 days
+  copies: Number(db.prepare("SELECT SUM((SELECT COUNT(*) FROM tokens INDEXED BY tokens_key WHERE key = o.key) - 1) n FROM official o WHERE o.key <> ''").get().n || 0),
+  launches7d: Number(db.prepare("SELECT COUNT(*) n FROM tokens INDEXED BY tokens_ts WHERE ts >= ? AND launchpad <> 'registry'").get(Math.floor(Date.now() / 1000) - 7 * 86400).n || 0),
   perPad: Object.fromEntries(db.prepare("SELECT launchpad, COUNT(*) n FROM tokens GROUP BY launchpad").all().map((r) => [r.launchpad, r.n])),
 };
 db.close();
