@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { join, normalize, extname } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { config, factories } from "./config.mjs";
-import { getMeta } from "./db.mjs";
+import { getMeta, setMeta } from "./db.mjs";
+import { Worker } from "node:worker_threads";
 import { buildTokenList, badgeSvg } from "./publish.mjs";
 import { tickerKey } from "./normalize.mjs";
 import { launchpadName } from "./labels.mjs";
@@ -91,25 +92,32 @@ export function makeApi(ctx) {
   const { db, labels, claims, market } = ctx;
   const general = limiter(240), writes = limiter(20), marketHits = limiter(40), logoHits = limiter(900), walletHits = limiter(6);
 
-  // Whole-table counts walk ~2M index entries: cheap on a warm SSD, tens of seconds on a busy shared disk,
-  // and node:sqlite blocks the event loop while they run. They change slowly, so they're refreshed every
-  // 10 minutes; between refreshes the token total moves forward with the newest rowids.
+  // Whole-table counts walk ~2M index entries: tens of seconds to minutes on a busy shared disk, and node:sqlite
+  // blocks the thread that runs them. A worker thread recounts every 10 minutes; requests use the last result
+  // (kept in meta, so a restart has numbers at once) plus the launches indexed since, read by rowid.
   const countOf = (sql, ...a) => db.prepare(sql).get(...a).n;
-  const heavy = cached(10 * 60_000, () => ({
-    tokens: countOf("SELECT COUNT(*) n FROM tokens WHERE launchpad <> 'registry'"),
-    labelled: countOf("SELECT COUNT(*) n FROM tokens WHERE meta = 1"),
-    metadataPending: countOf("SELECT COUNT(*) n FROM tokens WHERE meta = 0"),
-    perPad: new Map(db.prepare("SELECT launchpad, COUNT(*) n FROM tokens GROUP BY launchpad").all().map((r) => [r.launchpad, r.n])),
-    rowid: Number(db.prepare("SELECT MAX(rowid) r FROM tokens").get().r || 0),
-  }));
+  let counts = (() => { try { return JSON.parse(getMeta(db, "counts", "null")); } catch { return null; } })();
+  let counting = false;
+  const recount = () => {
+    if (counting || ctx.noCountWorker || config.dbPath === ":memory:") return;
+    counting = true;
+    const w = new Worker(new URL("./counts-worker.mjs", import.meta.url), { workerData: { dbPath: config.dbPath } });
+    w.once("message", (m) => { counts = m; try { setMeta(db, "counts", JSON.stringify(m)); } catch { /* the next recount retries */ } });
+    w.once("error", () => {}); w.once("exit", () => { counting = false; });
+  };
+  recount(); setInterval(recount, 10 * 60_000).unref();
+  const heavy = () => counts || {
+    // no count yet (first start): a cheap estimate from the newest rowid until the worker answers
+    rowid: Number(db.prepare("SELECT MAX(rowid) r FROM tokens").get().r || 0), tokens: 0, labelled: 0, metadataPending: 0, perPad: {}, estimate: true,
+  };
   const stats = cached(15_000, () => {
     const c = countOf;
     const target = Number(getMeta(db, "backfill:target", 0));
     const hv = heavy();
     // launches since the last full count: rowids only grow, so this reads a handful of rows
-    const fresh = db.prepare("SELECT COUNT(*) n, SUM(meta = 1) m FROM tokens WHERE rowid > ? AND launchpad <> 'registry'").get(hv.rowid);
+    const fresh = hv.estimate ? { n: 0, m: 0 } : db.prepare("SELECT COUNT(*) n, SUM(meta = 1) m FROM tokens WHERE rowid > ? AND launchpad <> 'registry'").get(hv.rowid);
     return {
-      tokens: hv.tokens + (fresh.n || 0),
+      tokens: hv.estimate ? hv.rowid : hv.tokens + (fresh.n || 0),
       labelled: hv.labelled + (fresh.m || 0),
       metadataPending: hv.metadataPending,
       official: { issuer: c("SELECT COUNT(*) n FROM official WHERE tier = 0"), creatorVerified: c("SELECT COUNT(*) n FROM official WHERE tier = 1") },
@@ -119,7 +127,7 @@ export function makeApi(ctx) {
         launchpads: factories.map((f) => {
           const cur = Number(getMeta(db, `cursor:${f.id}`, f.fromBlock));
           const pct = target > f.fromBlock ? Math.min(100, Math.round(((cur - f.fromBlock) / (target - f.fromBlock)) * 1000) / 10) : 100;
-          return { id: f.id, name: f.name, progress: pct, tokens: hv.perPad.get(f.id) || 0 };
+          return { id: f.id, name: f.name, progress: pct, tokens: hv.perPad[f.id] || 0 };
         }),
       },
       live: { head: Number(getMeta(db, "tail:head", 0)), cursor: Number(getMeta(db, "tail:cursor", 0)), at: Number(getMeta(db, "tail:at", 0)) },
@@ -131,10 +139,18 @@ export function makeApi(ctx) {
 
   const collisions = cached(60_000, (hours, limit) => {
     const since = Math.floor(Date.now() / 1000) - hours * 3600;
-    return db.prepare(`SELECT key, COUNT(*) n, MAX(block) last FROM tokens INDEXED BY tokens_ts_key WHERE ts >= ? AND meta = 1 AND key <> '' GROUP BY key HAVING n > 1 ORDER BY n DESC LIMIT ?`)
-      .all(since, limit).map((r) => {
-        const o = db.prepare("SELECT address FROM official WHERE key = ?").get(r.key);
-        const pads = db.prepare("SELECT launchpad, COUNT(*) n FROM tokens INDEXED BY tokens_key WHERE key = ? AND meta = 1 AND ts >= ? GROUP BY launchpad ORDER BY n DESC").all(r.key, since);
+    const top = db.prepare(`SELECT key, COUNT(*) n, MAX(block) last FROM tokens INDEXED BY tokens_ts_key WHERE ts >= ? AND meta = 1 AND key <> '' GROUP BY key HAVING n > 1 ORDER BY n DESC LIMIT ?`)
+      .all(since, limit);
+    // launchpads per ticker from the window's own rows (one range read), not from each ticker's whole history
+    const byKey = new Map();
+    for (const x of db.prepare("SELECT key, launchpad, COUNT(*) n FROM tokens INDEXED BY tokens_ts WHERE ts >= ? AND meta = 1 AND key <> '' GROUP BY key, launchpad").all(since)) {
+      if (!byKey.has(x.key)) byKey.set(x.key, []);
+      byKey.get(x.key).push(x);
+    }
+    const off = db.prepare("SELECT address FROM official WHERE key = ?");
+    return top.map((r) => {
+        const o = off.get(r.key);
+        const pads = (byKey.get(r.key) || []).sort((a, b) => b.n - a.n);
         return { ticker: r.key, contracts: r.n, official: o?.address || null, last: r.last,
           launchpads: pads.map((x) => ({ id: x.launchpad, name: launchpadName(x.launchpad), n: x.n })) };
       });

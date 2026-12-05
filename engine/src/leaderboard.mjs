@@ -10,7 +10,7 @@ export function makeLeaderboard({ db }) {
     const since = Math.floor(Date.now() / 1000) - hours * 3600;
     const rows = db.prepare(`SELECT address, key, block, launchpad, COALESCE(creator, sender) who FROM tokens INDEXED BY tokens_ts
       WHERE ts >= ? AND meta = 1 AND launchpad <> 'registry'`).all(since);
-    const earlier = db.prepare("SELECT 1 FROM tokens INDEXED BY tokens_key WHERE key = ? AND block < ? AND meta = 1 LIMIT 1");
+    const earlier = db.prepare("SELECT 1 FROM tokens INDEXED BY tokens_key_block WHERE key = ? AND block < ? AND meta = 1 LIMIT 1");
     const official = new Map(db.prepare("SELECT o.key, o.address, t.symbol FROM official o JOIN tokens t ON t.address = o.address").all().map((r) => [r.key, r]));
     const who = new Map(), pads = new Map(), copied = new Map();
     for (const r of rows) {
