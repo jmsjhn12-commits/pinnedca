@@ -1,0 +1,27 @@
+[Unit]
+Description=PinnedCA engine (indexer + API + web)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pinnedca
+Group=pinnedca
+WorkingDirectory=/opt/pinnedca/engine
+EnvironmentFile=/etc/pinnedca.env
+ExecStart=/usr/bin/node --max-old-space-size=384 --disable-warning=ExperimentalWarning src/main.mjs
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# a shared host: stay small and polite
+MemoryMax=700M
+CPUQuota=80%
+Nice=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pinnedca
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
