@@ -1,0 +1,5 @@
+Space Grotesk (Florian Karsten), Inter (Rasmus Andersson), DM Mono (Colophon Foundry)
+All licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Files: latin subset from Google Fonts.
+
+Anton, Share Tech Mono, Space Mono: SIL Open Font License 1.1 (fonts.google.com). Latin subset, self-hosted.

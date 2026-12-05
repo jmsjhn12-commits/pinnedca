@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How we decide · PinnedCA</title>
+<meta name="description" content="How PinnedCA decides which contract is official, what every label means, where the data comes from and how to dispute a result.">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/glitch.css?v=17">
+<style>
+  .doc { max-width: 820px; margin: 0 auto; padding: 48px 24px 96px; }
+  .doc h1 { font-size: clamp(44px, 7vw, 84px); margin: 12px 0 24px; }
+  .doc h2 { font-size: 28px; margin: 48px 0 12px; color: var(--white); }
+  .doc p, .doc li { color: var(--cloud); line-height: 1.6; }
+  .doc dl { display: grid; grid-template-columns: 200px 1fr; gap: 10px 20px; margin: 0; }
+  .doc dt { font: 400 13px/1.5 var(--mono); text-transform: uppercase; }
+  .doc dd { margin: 0; color: var(--cloud); }
+  .doc code { color: var(--snow); }
+  .back { font: 400 13px var(--mono); color: var(--cloud); }
+  @media (max-width: 640px) { .doc dl { grid-template-columns: 1fr; } .doc dd { margin-bottom: 10px; } }
+</style>
+</head>
+<body>
+<main class="doc">
+  <a class="back" href="/">← Back to the checker</a>
+  <h1>How we decide</h1>
+  <p>PinnedCA answers one question: <b>for this ticker, which contract is the real one?</b> It does not say whether a token is a good buy. Labels describe contracts, never people.</p>
+
+  <h2>What each label means</h2>
+  <dl>
+    <dt style="color:var(--neon)">✓ Official</dt><dd>The asset issuer lists this contract in its public token registry, or the token's creator wallet signed a claim, the project confirmed it on its X account or website, and the 24-hour public waiting period passed without a successful dispute.</dd>
+    <dt style="color:var(--alert)">✕ Not official</dt><dd>Another contract is official for this ticker (or for the ticker this one imitates). This contract is a different one.</dd>
+    <dt style="color:var(--amber)">! Other token</dt><dd>It uses the same ticker as an issuer stock token but has a different name. It is most likely a separate memecoin, not an imitation of the stock, and it is not official either.</dd>
+    <dt>Unverified</dt><dd>Nobody has proven which contract with this ticker is real. Get the contract from the project's own X or website.</dd>
+    <dt>Incomplete</dt><dd>You pasted a shortened address. Copies are made to match the first and last characters of a real address, so only a full 42-character address can be checked.</dd>
+  </dl>
+
+  <h2>How lookalikes are caught</h2>
+  <p>Every ticker is normalised before it is compared: letters from other alphabets that look Latin (Cyrillic, Greek, Lisu, Cherokee and 1,800 more from the Unicode confusables list) are mapped to the letter they imitate, full-width letters are folded, hidden right-to-left characters are read in the order a wallet shows them, and suffixes like <code>2</code>, <code>NEW</code> or <code>OFFICIAL</code> are removed. <code>ΡΕΡΕ</code>, <code>PEPE2</code> and <code>ＰＥＰＥ</code> all read as PEPE.</p>
+
+  <h2>Red flags</h2>
+  <p>Under each verdict we collect facts that the checks below it found: launch-time bundles, a launcher that has made dozens of tokens, a linked post that doesn't name the contract, owner powers in the code, very little liquidity. Each one links to its evidence on the page. A contract with no red flags is not safe; a contract with red flags is not proven bad.</p>
+
+  <h2>Where the data comes from</h2>
+  <ul>
+    <li>Launch events read directly from the chain for every indexed launchpad, about every second.</li>
+    <li>The issuer's public stock-token registry, synced every hour.</li>
+    <li>Pools, trades, holders and a transfer simulation read from the chain when you open a contract.</li>
+    <li>Contract checks from the contract's own code, plus GoPlus where available.</li>
+    <li>Claims checks from the token's own launch data, X's public embed endpoint, RDAP domain records and the GitHub API.</li>
+  </ul>
+  <p>Live status: <a href="/api/stats">/api/stats</a>. Every change of status is public in the <a href="/api/changelog">change log</a>.</p>
+
+  <h2>Disputes and corrections</h2>
+  <p>Any claim in its 24-hour waiting period can be disputed from the contract's page. A disputed claim stops and waits for a reviewer. If an official label is wrong, open the contract and use “Dispute this claim”, or check the change log for the decision.</p>
+
+  <h2>Who runs this</h2>
+  <p>PinnedCA is an independent project, not affiliated with Robinhood Markets, Inc. or any launchpad. It is free to use; the token list and API are open.</p>
+</main>
+</body>
+</html>

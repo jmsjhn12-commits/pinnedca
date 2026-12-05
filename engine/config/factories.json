@@ -1,0 +1,275 @@
+{
+  "_note": "Launch contracts on Robinhood Chain (4663). Always filter by (address, topic0): several launchpads share an event signature. 'token'/'creator' say where the token and its creator sit in the log: topicN or dataN (32-byte word index). Filled by scripts/discover-slots.mjs, checked on-chain 2026-12-04.",
+  "factories": [
+    {
+      "id": "pons-v3",
+      "name": "Pons v3",
+      "address": "0x134216dE473810945cD63d6c874e7a5c42E64ced",
+      "topic0": "0x842c5bda411a0e2bd89d5c6ff6127908991b5ace838b8ffea29341800846f331",
+      "fromBlock": 123312336,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "pons-v2",
+      "name": "Pons v2",
+      "address": "0x7eD598BcEf8bd9Edd8C97A195C6d13f40801EC7e",
+      "topic0": "0x8d4aad4953d0ca700d468f3753aa14432d1b35b43ec6409f051fb6aa43a89607",
+      "fromBlock": 27027321,
+      "token": "topic1",
+      "creator": "topic3"
+    },
+    {
+      "id": "pons-v2-archived",
+      "name": "Pons v2 (archived)",
+      "address": "0x7E1EAbd52Ae29598e6483F72dCf1a70b14284dB8",
+      "topic0": "0x8d4aad4953d0ca700d468f3753aa14432d1b35b43ec6409f051fb6aa43a89607",
+      "fromBlock": 24364906,
+      "token": "topic1",
+      "creator": "topic3"
+    },
+    {
+      "id": "pons-v1",
+      "name": "Pons v1",
+      "address": "0xA5aAb3F0c6EeadF30Ef1D3Eb997108E976351feB",
+      "topic0": "0xdb51ea9ad51ab453a65a4cb7e60c3cb378c9501bb002609f8f97778fb6c4235a",
+      "fromBlock": 9019252,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "pons-v1-legacy",
+      "name": "Pons v1 (legacy)",
+      "address": "0x0c37a24F5D23A486FA692d1500881d698B1F77a4",
+      "topic0": "0xdb51ea9ad51ab453a65a4cb7e60c3cb378c9501bb002609f8f97778fb6c4235a",
+      "fromBlock": 8621658,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "pons-v1-proxy",
+      "name": "Pons v1 (proxy)",
+      "address": "0xF4fC0CD27fC8EcF17E55eE4c3f7201897dF3eb75",
+      "topic0": "0xdb51ea9ad51ab453a65a4cb7e60c3cb378c9501bb002609f8f97778fb6c4235a",
+      "fromBlock": 39497847,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "flap",
+      "name": "Flap.sh",
+      "address": "0x26605f322f7ff986f381bb9a6e3f5dab0beaeb09",
+      "topic0": "0x504e7f360b2e5fe33cbaaae4c593bc55305328341bf79009e43e0e3b7f699603",
+      "fromBlock": 4227932,
+      "token": "data3",
+      "creator": "data1"
+    },
+    {
+      "id": "doppler",
+      "name": "Doppler (Bankr, Long and others)",
+      "address": "0xeb7c034704ef8dcd2d32324c1545f62fb4ad0862",
+      "topic0": "0x68ff1cfcdcf76864161555fc0de1878d8f83ec6949bf351df74d8a4a1a2679ab",
+      "fromBlock": 734616,
+      "token": "data0",
+      "creator": "tx.from"
+    },
+    {
+      "id": "trench",
+      "name": "trench.today",
+      "address": "0x77dc6f6361b7b99456fc3761ce5b7dda80d83f9d",
+      "topic0": "0xe2eb7016a2fc7f0aec441cc8bc9a7ecd75d29d94478782bab1cfa9c5b0dbdf1b",
+      "fromBlock": 5801338,
+      "token": "topic3",
+      "creator": "topic1"
+    },
+    {
+      "id": "pools-trade",
+      "name": "pools.trade",
+      "address": "0x000000e200088D55C39a11F609E5F667729ad49b",
+      "topic0": "0x4ef8284ecf42d4cd19686572ffd87f630858c82398911e776cb831de35eddbf4",
+      "fromBlock": 4727385,
+      "token": "data0",
+      "creator": "tx.from"
+    },
+    {
+      "id": "noxa",
+      "name": "Noxa.fun",
+      "address": "0xd9ec2db5f3d1b236843925949fe5bd8a3836fccb",
+      "topic0": "0xdb51ea9ad51ab453a65a4cb7e60c3cb378c9501bb002609f8f97778fb6c4235a",
+      "fromBlock": 61869,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "virtuals",
+      "name": "Virtuals",
+      "address": "0xd4ccbfa37e2f35611b3042e4096ad7a3459bd007",
+      "topic0": "0xb9ee8aa6d909a3efd0bf1b0bc2bde7f998f7ad30178b0d45f9227f5382cebc8f",
+      "fromBlock": 220679,
+      "token": "topic1",
+      "creator": "tx.from"
+    },
+    {
+      "id": "clanker",
+      "name": "Clanker",
+      "address": "0xd3f2cc1731b7fd17f28798835c2e02f0a1839a94",
+      "topic0": "0x9299d1d1a88d8e1abdc591ae7a167a6bc63a8f17d695804e9091ee33aa89fb67",
+      "fromBlock": 4576116,
+      "token": "topic1",
+      "creator": "data0"
+    },
+    {
+      "id": "hoodfun",
+      "name": "hood.fun",
+      "address": "0x5fcc1df0dc020cf454e742e9a8ae2554c37a452c",
+      "topic0": "0x91de26bc430b3a4f1d6cfb11d72f2e5ca75d7622d37b2a88a8998ec28e747a11",
+      "fromBlock": 5616186,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "hoodfun-old",
+      "name": "hood.fun (old)",
+      "address": "0x6a63d96ef77ae569fcb85934cf1bd1ec7fe9b33d",
+      "topic0": "0x91de26bc430b3a4f1d6cfb11d72f2e5ca75d7622d37b2a88a8998ec28e747a11",
+      "fromBlock": 2790789,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "bow",
+      "name": "Bow.fun",
+      "address": "0xc70e510e14710ea535cab7b2414860af63feab79",
+      "topic0": "0xec774f0683e9ac48e8d835f412f9f877a8a5dee9af3170d78cf3ef33149d15e7",
+      "fromBlock": 7211387,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "unk-2c66",
+      "name": "lift.fun",
+      "address": "0x2c668601193e4a081dd82604785e436aff6a2acc",
+      "topic0": "0x8619b3c8b3e8d3fa0977911650418d18a05f2d97a6771e84c678e4b27c7c6464",
+      "fromBlock": 76563848,
+      "token": "topic2",
+      "creator": "data1"
+    },
+    {
+      "id": "klik",
+      "name": "Klik",
+      "address": "0x16cF6788B762EE8969744586eD16fc5705140dd7",
+      "topic0": "0x60122e78030aba0a2e4a67adb3e52b411343cc51778f919095d3fe394090c1b2",
+      "fromBlock": 4096718,
+      "token": "data0",
+      "creator": "tx.from"
+    },
+    {
+      "id": "bags",
+      "name": "Bags.fm",
+      "address": "0xe8cc4431adf8b5a847c113ef0c6af9043219cb37",
+      "topic0": "0x643b3b606052cbadac2f906ad0b462da99eda2a1d4f824d315d7f6edd3e4cced",
+      "fromBlock": 8240408,
+      "token": "topic1",
+      "creator": "topic3"
+    },
+    {
+      "id": "apestore",
+      "name": "ApeStore",
+      "address": "0x6e4910ea5a04376032f6564da9a9e4e88b7a87c1",
+      "topic0": "0xb378e89b40ac5bbe0e2241b596fbe1adc3cf1fb7c982aa1b4560165cf264ee93",
+      "fromBlock": 4772664,
+      "token": "topic1",
+      "creator": "tx.from"
+    },
+    {
+      "id": "launchhood",
+      "name": "LaunchHood",
+      "address": "0x62b33a039d289cbda50ebeb72fe4261449e61bcf",
+      "topic0": "0x4c27a723e73ca0ea76ef533aa6dfb2c623e2d3592d518fed4636ac3116c8f1c4",
+      "fromBlock": 8482947,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "torch",
+      "name": "Torch",
+      "address": "0x7891ea889899928afe637e4cca8106188427776a",
+      "topic0": "0xea6baf14ec1f4c08d18114c1eea0e6a2a018eef994f9db19ea8a41526e49d28c",
+      "fromBlock": 85204501,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "fobo",
+      "name": "Fobo",
+      "address": "0xd7e538e98a208fd19e46bc549ff4710c33664e18",
+      "topic0": "0x026e4b7423df355927284925c5926f282ed0c33e8de0f31ba7381738fb2f1ba2",
+      "fromBlock": 98573047,
+      "token": "topic1",
+      "creator": "tx.from"
+    },
+    {
+      "id": "robinfun",
+      "name": "RobinFun",
+      "address": "0xd861cb5dc71a0171e8f0f6586cadb069f3a35e4d",
+      "topic0": "0x545e893dd3da1d713637212939d8e88d928bf255857b067b97f5aaf4f3b31abe",
+      "fromBlock": 3744788,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "unk-8869",
+      "name": "Unknown launchpad (0x8869)",
+      "address": "0x886915941c462d775da40b18ea0b7c242cd01a8d",
+      "topic0": "0x56358b41df5fa59f5639228f0930994cbdde383c8a8fd74e06c04e1deebe3562",
+      "fromBlock": 2353239,
+      "token": "topic2",
+      "creator": "topic1"
+    },
+    {
+      "id": "stonksafe",
+      "name": "StonkBrokers",
+      "address": "0xfcd61b25bbf3abd6cf0070d6328e351cc30eec9f",
+      "topic0": "0xa4d3b2dc54656491295ce21a0b888cd8df38e69113e44371344da5088e480a43",
+      "fromBlock": 42694950,
+      "token": "topic2",
+      "creator": "tx.from"
+    },
+    {
+      "id": "dyor",
+      "name": "DYOR.fun",
+      "address": "0x80b42aed46d73f47119dc444bea28a9e68f32bf4",
+      "topic0": "0x8f8815afd174b9556e4ef54fbb59bb79d5c567fa89760ac9409682fb9459bfad",
+      "fromBlock": 7929561,
+      "token": "topic1",
+      "creator": "topic2"
+    },
+    {
+      "id": "realfun",
+      "name": "RealFun",
+      "address": "0xa3A71925be892c609Ac4BE4EFe918Dc9C35fc5e8",
+      "topic0": "0x504e7f360b2e5fe33cbaaae4c593bc55305328341bf79009e43e0e3b7f699603",
+      "fromBlock": 6131556,
+      "token": "data3",
+      "creator": "data1"
+    },
+    {
+      "id": "printr",
+      "name": "Printr",
+      "address": "0xb77726291b125515d0a7affeea2b04f2ff243172",
+      "topic0": "0x50cabf552e2709fecaf92964e5189fdafb7e5cbab162274eb0f541dbb48588a1",
+      "fromBlock": 10524446,
+      "token": "topic1",
+      "creator": "tx.from"
+    },
+    {
+      "id": "bottom",
+      "name": "Bottom.fun",
+      "address": "0x1bed2687321074a198302c004036b51923812b18",
+      "topic0": "0x286d2b27f0f7ad4fdad805430575be0a73d595d695168506bccf5d31aada5ce3",
+      "fromBlock": 10178900,
+      "token": "topic1",
+      "creator": "tx.from"
+    }
+  ]
+}

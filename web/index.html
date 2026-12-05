@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PinnedCA · One ticker. One real contract.</title>
+<meta name="description" content="Paste a contract address or a ticker and see which contract is the official one and which ones only copy its ticker. Tokens deployed on Robinhood Chain.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PinnedCA · One ticker. One real contract.">
+<meta property="og:description" content="Copycats relaunch the same ticker within minutes on Robinhood Chain. Paste a contract or type a ticker to see which one is official.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/og.png">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="preload" href="/fonts/Anton-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ShareTechMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/glitch.css?v=18">
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<div class="announce" id="announce" role="status">
+  <span class="dot pulse g" aria-hidden="true"></span>
+  <span id="announce-text">Connecting to Robinhood Chain…</span>
+  <button class="announce-x" type="button" aria-label="Dismiss">×</button>
+</div>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="PinnedCA home">
+      <svg class="mark" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4ade80" stroke-width="2.2" shape-rendering="crispEdges"/><path class="mark-lid" d="M3 12 Q12 2.6 21 12 Q12 21.4 3 12Z" fill="#f4f4f5"/><circle cx="12" cy="12" r="4.6" fill="#0a0a0a"/><rect class="mark-pin" x="10" y="10" width="4" height="4" fill="#4ade80" shape-rendering="crispEdges"/><rect x="9.2" y="8.6" width="1.6" height="1.6" fill="#f4f4f5" shape-rendering="crispEdges"/></svg>
+      <span class="wordmark">PINNED<b>CA</b></span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#check">Check</a><a href="#live">Live</a><a href="#wallet">Wallet</a><a href="#copied">Most copied</a><a href="#board">Leaderboard</a><a href="#tester">Lookalikes</a><a href="#how">How it works</a><a href="#use">API</a>
+    </nav>
+    <a class="btn btn-orange nav-cta" href="#claim">Claim your token</a>
+    <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="tape" id="tape-wrap" aria-label="Latest launches, scrolling">
+  <div class="tape-in" id="tape"></div>
+</div>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" id="check">
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot c" aria-hidden="true"></span>Robinhood Chain · official contract registry</p>
+        <h1 class="reveal" data-text="ONE TICKER.&#10;ONE REAL&#10;CONTRACT.">ONE TICKER.<br>ONE REAL<br>CONTRACT.</h1>
+        <p class="tagline reveal"><mark>COPIES LAUNCH IN MINUTES.</mark> PASTE A CONTRACT OR TYPE A TICKER TO SEE WHICH ONE IS OFFICIAL.</p>
+
+        <form class="search reveal" id="search" autocomplete="off" role="search">
+          <label class="sr" for="q">Ticker or contract address</label>
+          <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="q" name="q" placeholder="$TICKER or 0x… contract" spellcheck="false" required role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+          <ul class="suggest" id="suggest" role="listbox" aria-label="Matching tickers" hidden></ul>
+          <kbd class="kbd" aria-hidden="true">/</kbd>
+          <button class="paste" id="paste" type="button" aria-label="Paste from clipboard and check"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg><span>Paste</span></button>
+          <button class="btn btn-orange" type="submit">Check <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <div class="chips reveal" id="chips" aria-label="Try an example"></div>
+        <div class="chips recent" id="recent" aria-label="Your recent checks" hidden></div>
+      </div>
+
+      <div class="hero-vis">
+        <div class="sys" aria-hidden="true"><span><i></i><i></i></span><span>SYS_4663</span></div>
+                <ol class="ticker-log" id="log" aria-label="Latest launches"></ol>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="pulse-grid" aria-label="Last 24 hours on Robinhood Chain">
+        <div class="tile"><span class="k">LAUNCHES_24H</span><b id="p-launch">—</b><span class="s" id="p-launch-s">—</span></div>
+        <div class="tile"><span class="k alert">REUSED_A_TICKER</span><b id="p-copies">—</b><span class="s" id="p-copies-s">—</span></div>
+        <div class="tile"><span class="k">OFFICIAL_CONTRACTS</span><b id="t-official">—</b><span class="s">proven or issuer-listed</span></div>
+        <div class="tile"><span class="k">INDEXED</span><b id="t-tokens">—</b><span class="s">across <span id="t-pads">—</span> launch contracts</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VERDICT -->
+  <section class="wrap verdict-wrap" id="verdict-sec" hidden>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </section>
+
+  <!-- WATCHLIST -->
+  <section class="wrap sec watch" id="watch" hidden>
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow"><span class="dot o" aria-hidden="true"></span>WATCHLIST</p>
+        <h2>Your watchlist</h2>
+        <p class="sub">Contracts you starred. Labels re-check every minute; you'll see a notice here if one changes.</p>
+      </div>
+      <button class="btn btn-ghost" type="button" id="watch-clear">Clear all</button>
+    </div>
+    <div class="watch-grid" id="watch-grid"></div>
+  </section>
+
+  <!-- WALLET CHECK -->
+  <section class="wrap sec" id="wallet">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow"><span class="dot m" aria-hidden="true"></span>WALLET_CHECK</p>
+        <h2 class="reveal">Do you hold a copy?</h2>
+        <p class="sub">Paste a wallet. We read its balance on every official contract, every contract that copies an official ticker, and every launch of the last 7 days, then show which of your tokens are not the real one.</p>
+      </div>
+    </div>
+    <form class="wallet-form" id="wallet-form" autocomplete="off">
+      <label class="sr" for="w-addr">Wallet address</label>
+      <input id="w-addr" class="input" placeholder="0x… your wallet" spellcheck="false" inputmode="text">
+      <button class="btn btn-orange" type="submit" id="w-go">Check wallet</button>
+      <button class="btn btn-ghost" type="button" id="w-connect">Use my wallet</button>
+    </form>
+    <p class="small">Read-only: nothing to sign, nothing leaves your browser except the address.</p>
+    <div id="wallet-out" aria-live="polite"></div>
+  </section>
+
+  <!-- LIVE -->
+  <section class="wrap sec" id="live">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow"><span class="dot pulse c" aria-hidden="true"></span>LIVE_FEED</p>
+        <h2 class="reveal">Every launch, labelled as it lands</h2>
+      </div>
+      <div class="seg" role="tablist" aria-label="Filter launches">
+        <button role="tab" aria-selected="true" data-f="all">All</button>
+        <button role="tab" aria-selected="false" data-f="copies">Copied tickers</button>
+        <button role="tab" aria-selected="false" data-f="official">Official</button>
+      </div>
+    </div>
+    <div class="activity card reveal">
+      <div class="act-head">
+        <div class="act-num"><b id="a-1h">—</b><span>launches in the last hour</span></div>
+        <div class="act-num"><b id="a-copies">—</b><span>of them reused a ticker</span></div>
+        <div class="act-num"><b id="a-rate">—</b><span>per minute, last 10 min</span></div>
+        <div class="act-legend" aria-hidden="true"><span><i class="sq c"></i>new ticker</span><span><i class="sq m"></i>reused ticker</span></div>
+      </div>
+      <div class="act-chart"><canvas id="act" role="img" aria-label="Launches per minute over the last hour"></canvas><div class="act-tip" id="act-tip" hidden></div></div>
+    </div>
+    <div class="table" id="feed" role="table" aria-label="Latest launches">
+      <div class="tr th" role="row"><span role="columnheader">Token</span><span role="columnheader">Contract</span><span role="columnheader">Launchpad</span><span role="columnheader">Age</span><span role="columnheader">Status</span></div>
+    </div>
+    <p class="empty" id="feed-empty" hidden>No launches match this filter yet.</p>
+    <div class="more-row"><button class="btn btn-ghost" type="button" id="feed-more">Show more</button><span class="small" id="feed-count"></span></div>
+  </section>
+
+  <!-- MOST COPIED -->
+  <section class="wrap sec" id="copied">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow"><span class="dot m" aria-hidden="true"></span>MOST_COPIED</p>
+        <h2 class="reveal">Most copied tickers</h2>
+        <p class="sub">How many separate contracts launched with the same ticker. Click one to see them all.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Time window">
+        <button role="tab" aria-selected="true" data-h="24">24h</button>
+        <button role="tab" aria-selected="false" data-h="168">7d</button>
+        <button role="tab" aria-selected="false" data-h="720">30d</button>
+      </div>
+    </div>
+    <div class="pad-legend" id="pad-legend" aria-hidden="true"></div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section class="wrap sec" id="board">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow"><span class="dot c" aria-hidden="true"></span>LEADERBOARD</p>
+        <h2 class="reveal">Who launches the most</h2>
+        <p class="sub">Counts from the index. "Reused a ticker" means another contract already had that ticker when this one launched. Addresses that launch many tokens are often shared launchers or bots.</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Leaderboard window">
+        <button role="tab" aria-selected="true" data-bh="24">24h</button>
+        <button role="tab" aria-selected="false" data-bh="168">7d</button>
+      </div>
+    </div>
+    <div class="board" id="board-out"><p class="small">Loading…</p></div>
+  </section>
+
+  <!-- LOOKALIKE TESTER -->
+  <section class="wrap sec split" id="tester">
+    <div>
+      <p class="eyebrow"><span class="dot v" aria-hidden="true"></span>LOOKALIKE_TESTER</p>
+      <h2 class="reveal">ΡΕΡΕ is not PEPE</h2>
+      <p class="sub">Copies hide behind letters from other alphabets, invisible characters and endings like “2”, “NEW” or “OFFICIAL”. Type any ticker to see what PinnedCA reads. It's the same code the engine runs.</p>
+      <div class="try" id="try-chips"></div>
+    </div>
+    <div class="card tester">
+      <label class="mono-label" for="tt">Ticker</label>
+      <input id="tt" class="input" value="ΡΕΡΕ" spellcheck="false" maxlength="40">
+      <div class="glyphs" id="glyphs" aria-live="polite"></div>
+      <dl class="readout">
+        <div><dt>Reads as</dt><dd id="t-key">—</dd></div>
+        <div><dt>Matches ticker</dt><dd id="t-skel">—</dd></div>
+        <div><dt>Mixed alphabets</dt><dd id="t-mixed">—</dd></div>
+      </dl>
+      <p class="tester-verdict" id="t-verdict"></p>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS (light) -->
+  <section class="light" id="how">
+    <div class="wrap sec">
+      <p class="eyebrow dark"><span class="dot g" aria-hidden="true"></span>HOW_IT_BECOMES_OFFICIAL</p>
+      <h2 class="reveal">Proof, not popularity</h2>
+      <p class="sub dark">Being first to deploy proves nothing: copycats deploy first. Volume and holders can be faked. A contract is official only when the people who made it prove it twice.</p>
+      <div class="flow" id="flow">
+        <button class="step on" type="button" data-i="0"><span class="n">1</span><span class="k">ISSUER</span><b>Listed by the issuer</b><span class="d">Stock tokens come straight from the issuer's public registry, synced every hour. WETH and USDG from chain docs.</span></button>
+        <button class="step" type="button" data-i="1"><span class="n">2</span><span class="k">SIGNATURE</span><b>Creator wallet signs</b><span class="d">The wallet recorded as creator in the launch, or the contract owner, signs a typed message naming the contract.</span></button>
+        <button class="step" type="button" data-i="2"><span class="n">3</span><span class="k">PUBLIC POST</span><b>Project says it publicly</b><span class="d">The project's X account posts the contract with a one-time code, or its website serves a small proof file.</span></button>
+        <button class="step" type="button" data-i="3"><span class="n">4</span><span class="k">REVIEW</span><b>Disputes go to review</b><span class="d">Proven claims wait 24 hours in public first. A second proven claim on the same ticker sends both to review. Proofs are re-checked; if the post or file disappears, the label is removed.</span></button>
+      </div>
+      <div class="flow-line" aria-hidden="true"><i id="flow-fill"></i></div>
+    </div>
+  </section>
+
+  <!-- CLAIM -->
+  <section class="wrap sec split" id="claim">
+    <div>
+      <p class="eyebrow"><span class="dot o" aria-hidden="true"></span>FOR_PROJECTS</p>
+      <h2 class="reveal">Claim your ticker</h2>
+      <p class="sub">About two minutes of work. Your contract becomes official after a 24-hour public waiting period, or after a review when older contracts already use the ticker. Then every copy of your ticker shows a link to your real contract: on this site, in the token list, the API, the badge and the embed card.</p>
+      <ul class="checks">
+        <li>Wallet that launched the token (or its owner)</li>
+        <li>Your project's X account or website</li>
+        <li>No fee. No token. Nothing to approve.</li>
+      </ul>
+    </div>
+    <div class="card claim">
+      <ol class="claim-steps">
+        <li class="cs on" id="cs1">
+          <span class="cs-n">1</span>
+          <div>
+            <b>Your token</b>
+            <label class="mono-label" for="c-token">Contract address</label>
+            <input id="c-token" class="input" placeholder="0x…" spellcheck="false">
+            <div class="two">
+              <div><label class="mono-label" for="c-x">X handle</label><input id="c-x" class="input" placeholder="@yourproject" spellcheck="false"></div>
+              <div><label class="mono-label" for="c-web">or website</label><input id="c-web" class="input" placeholder="yourproject.xyz" spellcheck="false"></div>
+            </div>
+            <button id="c-start" class="btn btn-orange" type="button">Connect wallet &amp; sign</button>
+          </div>
+        </li>
+        <li class="cs" id="cs2">
+          <span class="cs-n">2</span>
+          <div>
+            <b>Say it publicly</b>
+            <div id="c-proof" hidden>
+              <p class="small">Post this from <b id="c-handle"></b>, then paste the link:</p>
+              <div class="codebox"><pre id="c-post"></pre><button class="copy" type="button" data-copy-from="c-post">Copy</button></div>
+              <div class="row-in"><input id="c-url" class="input" placeholder="https://x.com/…/status/…" spellcheck="false"><button id="c-verify-x" class="btn btn-ghost" type="button">Verify post</button></div>
+              <p class="small">Or serve this at <code id="c-wellknown"></code></p>
+              <div class="codebox"><pre id="c-file"></pre><button class="copy" type="button" data-copy-from="c-file">Copy</button></div>
+              <button id="c-verify-web" class="btn btn-ghost" type="button">Verify website</button>
+            </div>
+          </div>
+        </li>
+        <li class="cs" id="cs3"><span class="cs-n">3</span><div><b>Public waiting period, then official</b><p class="small" id="c-done">Proven claims wait 24 hours in the public change log before they go live, so a hacked account or an impostor can be caught. Then your contract becomes the reference for its ticker.</p></div></li>
+      </ol>
+      <p class="claim-status" id="c-status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- USE THE LIST -->
+  <section class="wrap sec" id="use">
+    <p class="eyebrow"><span class="dot c" aria-hidden="true"></span>USE_THE_LIST</p>
+    <h2 class="reveal">Put it where people buy</h2>
+    <div class="grid3">
+      <div class="card">
+        <p class="mono-label">TOKEN LIST · UNISWAP FORMAT</p>
+        <b>Import into wallets and DEXs</b>
+        <div class="codebox"><pre id="u-list"></pre><button class="copy" type="button" data-copy-from="u-list">Copy</button></div>
+        <p class="small">Official contracts only. Versioned: a removal bumps the major version.</p>
+      </div>
+      <div class="card">
+        <p class="mono-label">API · NO KEY</p>
+        <b>Check before you show a token</b>
+        <div class="codebox"><pre id="u-api"></pre><button class="copy" type="button" data-copy-from="u-api">Copy</button></div>
+        <p class="small"><a href="/api/resolve?symbol=TSLA" target="_blank" rel="noopener">/api/resolve?symbol=TSLA</a> · <a href="/api/changelog" target="_blank" rel="noopener">/api/changelog</a> · <code>/api/market/0x…</code> (liquidity, holders, transfer test)</p>
+      </div>
+      <div class="card">
+        <p class="mono-label">BADGE</p>
+        <b>Show buyers your real contract</b>
+        <label class="sr" for="b-addr">Contract for the badge</label>
+        <input id="b-addr" class="input" placeholder="0x… your contract" spellcheck="false">
+        <div class="badge-prev" id="b-prev"></div>
+        <div class="codebox"><pre id="b-code"></pre><button class="copy" type="button" data-copy-from="b-code">Copy</button></div>
+      </div>
+    </div>
+    <div class="grid3 grid3-2">
+      <div class="card">
+        <p class="mono-label">WATCHLIST · IN YOUR BROWSER</p>
+        <b>Star a contract, see when it changes</b>
+        <div class="codebox"><pre>☆ Watch  →  saved on this device
+label re-checked every minute
+notice when it turns official
+or loses its status</pre></div>
+        <p class="small">No account and nothing sent to a server: the list lives in your browser. Star any contract from a check or the live feed.</p>
+      </div>
+      <div class="card">
+        <p class="mono-label">RSS · PER TICKER</p>
+        <b>Every new contract, in your reader</b>
+        <div class="codebox"><pre id="u-rss"></pre><button class="copy" type="button" data-copy-from="u-rss">Copy</button></div>
+        <p class="small">Newest contracts using the ticker, each labelled. Works with any RSS reader, Discord or Slack feed bot.</p>
+      </div>
+      <div class="card">
+        <p class="mono-label">EMBED · FOR PROJECT SITES</p>
+        <b>Your official CA, always current</b>
+        <div class="codebox"><pre id="u-embed"></pre><button class="copy" type="button" data-copy-from="u-embed">Copy</button></div>
+        <p class="small">A small card with the ticker, the contract, a copy button and its live label. Uses the badge field above.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHANGELOG -->
+  <section class="wrap sec" id="log-sec">
+    <p class="eyebrow"><span class="dot s" aria-hidden="true"></span>CHANGE_LOG</p>
+    <div class="sec-head">
+      <h2 class="reveal">Every change, with its reason</h2>
+      <div class="seg" role="tablist" aria-label="Filter changes">
+        <button role="tab" aria-selected="true" data-c="all">All</button>
+        <button role="tab" aria-selected="false" data-c="claims">Claims &amp; disputes</button>
+        <button role="tab" aria-selected="false" data-c="remove">Removals</button>
+      </div>
+    </div>
+    <div class="changes" id="changes"></div>
+  </section>
+</main>
+
+<div class="manifesto" aria-hidden="true"><p>ONE TICKER. ONE CONTRACT.</p></div>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="/" aria-label="PinnedCA home"><svg class="mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4ade80" stroke-width="2.2" shape-rendering="crispEdges"/><path class="mark-lid" d="M3 12 Q12 2.6 21 12 Q12 21.4 3 12Z" fill="#f4f4f5"/><circle cx="12" cy="12" r="4.6" fill="#0a0a0a"/><rect class="mark-pin" x="10" y="10" width="4" height="4" fill="#4ade80" shape-rendering="crispEdges"/><rect x="9.2" y="8.6" width="1.6" height="1.6" fill="#f4f4f5" shape-rendering="crispEdges"/></svg><span class="wordmark">PINNED<b>CA</b></span></a>
+      <p class="small">Labels describe contracts, not people. They are information, not investment advice. “Official” means the issuer lists the contract, or its creator wallet signed and the project confirmed it publicly. It does not mean a token is safe or a good buy.</p>
+      <p class="small">Independent project. Not affiliated with Robinhood Markets, Inc. Data: on-chain launch events of every indexed launchpad, the issuer's public stock-token registry.</p>
+    </div>
+    <div class="foot-links">
+      <a href="/method.html">How we decide</a><a href="/tokenlist.json">Token list</a><a href="/api/stats">Index status</a><a href="/api/changelog">Change log</a><a href="#claim">Claim a token</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/app.js?v=26"></script>
+</body>
+</html>

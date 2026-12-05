@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PinnedCA logo v2</title>
+<style>
+@font-face { font-family: "Anton"; src: url(/fonts/Anton-400.woff2) format("woff2"); }
+@font-face { font-family: "STM"; src: url(/fonts/ShareTechMono-400.woff2) format("woff2"); }
+body { margin: 0; background: #050605; color: #e8ece4; font: 14px "STM", monospace; padding: 32px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.c { border: 1px solid #1c2419; padding: 28px; display: grid; gap: 22px; }
+.k { color: #4dff2e; letter-spacing: .06em; }
+.row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.wm { display: flex; align-items: center; gap: 14px; }
+.wm .t { font: 400 46px/1 "Anton"; letter-spacing: .01em; color: #f2f5ee; }
+.ca { background: #4dff2e; color: #050605; padding: 2px 8px 0; margin-left: 4px; }
+.small { display: flex; gap: 14px; align-items: end; }
+.light { background: #f2f5ee; padding: 10px; }
+svg { display: block; }
+</style></head><body>
+<div class="grid">
+
+<!-- A: one lit cell among copies -->
+<div class="c"><span class="k">A · ONE_OF_MANY: 3x3 copies, the pinned one is lit</span>
+<div class="row">
+<svg width="120" height="120" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <g fill="#1f3a19"><rect x="2" y="2" width="5" height="5"/><rect x="9.5" y="2" width="5" height="5"/><rect x="17" y="2" width="5" height="5"/>
+  <rect x="2" y="9.5" width="5" height="5"/><rect x="17" y="9.5" width="5" height="5"/>
+  <rect x="2" y="17" width="5" height="5"/><rect x="17" y="17" width="5" height="5"/></g>
+  <rect x="9.5" y="9.5" width="5" height="5" fill="#4dff2e"/>
+  <rect x="11.25" y="14.5" width="1.5" height="7.5" fill="#4dff2e"/>
+</svg>
+<div class="wm"><span class="t">PINNED<span class="ca">CA</span></span></div>
+</div>
+<div class="small"><svg width="32" height="32" viewBox="0 0 24 24" shape-rendering="crispEdges"><g fill="#1f3a19"><rect x="2" y="2" width="5" height="5"/><rect x="9.5" y="2" width="5" height="5"/><rect x="17" y="2" width="5" height="5"/><rect x="2" y="9.5" width="5" height="5"/><rect x="17" y="9.5" width="5" height="5"/><rect x="2" y="17" width="5" height="5"/><rect x="17" y="17" width="5" height="5"/></g><rect x="9.5" y="9.5" width="5" height="5" fill="#4dff2e"/><rect x="11.25" y="14.5" width="1.5" height="7.5" fill="#4dff2e"/></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" shape-rendering="crispEdges"><g fill="#1f3a19"><rect x="2" y="2" width="5" height="5"/><rect x="9.5" y="2" width="5" height="5"/><rect x="17" y="2" width="5" height="5"/><rect x="2" y="9.5" width="5" height="5"/><rect x="17" y="9.5" width="5" height="5"/><rect x="2" y="17" width="5" height="5"/><rect x="17" y="17" width="5" height="5"/></g><rect x="9.5" y="9.5" width="5" height="5" fill="#4dff2e"/><rect x="11.25" y="14.5" width="1.5" height="7.5" fill="#4dff2e"/></svg></div>
+</div>
+
+<!-- B: pixel pushpin with glitch slice -->
+<div class="c"><span class="k">B · PIXEL_PIN: 8-bit pushpin, one glitch slice</span>
+<div class="row">
+<svg width="120" height="120" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <path fill="#4dff2e" d="M5 1h6v1h1v1h1v5h-1v1h-1v1h-1v2h-1v3h-2v-3h-1v-2h-1v-1h-1v-1h-1v-5h1v-1h1z"/>
+  <rect x="6" y="4" width="4" height="3" fill="#050605"/>
+  <rect x="5" y="9" width="7" height="1" fill="#f2f5ee"/>
+</svg>
+<div class="wm"><span class="t">PINNED<span class="ca">CA</span></span></div>
+</div>
+<div class="small"><svg width="32" height="32" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4dff2e" d="M5 1h6v1h1v1h1v5h-1v1h-1v1h-1v2h-1v3h-2v-3h-1v-2h-1v-1h-1v-1h-1v-5h1v-1h1z"/><rect x="6" y="4" width="4" height="3" fill="#050605"/></svg>
+<svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#4dff2e" d="M5 1h6v1h1v1h1v5h-1v1h-1v1h-1v2h-1v3h-2v-3h-1v-2h-1v-1h-1v-1h-1v-5h1v-1h1z"/><rect x="6" y="4" width="4" height="3" fill="#050605"/></svg></div>
+</div>
+
+<!-- C: bracket frame with pin -->
+<div class="c"><span class="k">C · FRAMED: the UI's corner brackets lock one target</span>
+<div class="row">
+<svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#4dff2e" stroke-width="2" shape-rendering="crispEdges">
+  <path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/>
+  <rect x="9" y="7" width="6" height="6" fill="#4dff2e" stroke="none"/>
+  <rect x="11.2" y="13" width="1.6" height="5" fill="#4dff2e" stroke="none"/>
+</svg>
+<div class="wm"><span class="t">PINNED<span class="ca">CA</span></span></div>
+</div>
+<div class="small"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4dff2e" stroke-width="2.4" shape-rendering="crispEdges"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/><rect x="9" y="7" width="6" height="6" fill="#4dff2e" stroke="none"/><rect x="11.2" y="13" width="1.6" height="5" fill="#4dff2e" stroke="none"/></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4dff2e" stroke-width="3" shape-rendering="crispEdges"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6"/><rect x="9" y="7" width="6" height="6" fill="#4dff2e" stroke="none"/></svg></div>
+</div>
+
+<!-- D: mono wordmark only -->
+<div class="c"><span class="k">D · TERMINAL WORDMARK + A</span>
+<div class="row">
+<svg width="56" height="56" viewBox="0 0 24 24" shape-rendering="crispEdges"><g fill="#1f3a19"><rect x="2" y="2" width="5" height="5"/><rect x="9.5" y="2" width="5" height="5"/><rect x="17" y="2" width="5" height="5"/><rect x="2" y="9.5" width="5" height="5"/><rect x="17" y="9.5" width="5" height="5"/><rect x="2" y="17" width="5" height="5"/><rect x="17" y="17" width="5" height="5"/></g><rect x="9.5" y="9.5" width="5" height="5" fill="#4dff2e"/><rect x="11.25" y="14.5" width="1.5" height="7.5" fill="#4dff2e"/></svg>
+<div style="display:grid;gap:6px"><span style="font:400 30px/1 STM;color:#f2f5ee;letter-spacing:.04em">PINNED<span style="color:#4dff2e">_CA</span></span><span style="color:#808a79;font-size:11px;letter-spacing:.1em">ONE TICKER · ONE CONTRACT</span></div>
+</div>
+<div class="row light"><svg width="40" height="40" viewBox="0 0 24 24" shape-rendering="crispEdges"><g fill="#c9d3c4"><rect x="2" y="2" width="5" height="5"/><rect x="9.5" y="2" width="5" height="5"/><rect x="17" y="2" width="5" height="5"/><rect x="2" y="9.5" width="5" height="5"/><rect x="17" y="9.5" width="5" height="5"/><rect x="2" y="17" width="5" height="5"/><rect x="17" y="17" width="5" height="5"/></g><rect x="9.5" y="9.5" width="5" height="5" fill="#050605"/><rect x="11.25" y="14.5" width="1.5" height="7.5" fill="#050605"/></svg><span style="font:400 34px/1 Anton;color:#050605">PINNED<span style="background:#050605;color:#4dff2e;padding:2px 8px 0;margin-left:4px">CA</span></span></div>
+</div>
+</div>
+</body></html>

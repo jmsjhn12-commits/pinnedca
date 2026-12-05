@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>PinnedCA eye mark concepts</title>
+<style>
+@font-face { font-family: "Anton"; src: url(/fonts/Anton-400.woff2) format("woff2"); }
+@font-face { font-family: "Share Tech Mono"; src: url(/fonts/ShareTechMono-400.woff2) format("woff2"); }
+body { margin: 0; background: #050605; color: #c3cabd; font: 13px "Share Tech Mono", monospace; padding: 28px; }
+.row { display: grid; grid-template-columns: 140px repeat(5, auto) 1fr; align-items: center; gap: 28px; padding: 22px 0; border-bottom: 1px solid #1c2419; }
+.row b { color: #4dff2e; font-weight: 400; }
+.wm { display: flex; align-items: center; gap: 10px; font: 30px "Anton", sans-serif; color: #f2f5ee; letter-spacing: .01em; }
+.wm i { font-style: normal; background: #4dff2e; color: #000; padding: 0 4px; }
+.light { background: #f2f5ee; padding: 8px; }
+</style></head><body>
+<template id="A"><svg viewBox="0 0 24 24"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4dff2e" stroke-width="2.2" shape-rendering="crispEdges"/><path d="M3.5 12 Q12 3.2 20.5 12 Q12 20.8 3.5 12Z" fill="none" stroke="#f2f5ee" stroke-width="1.7" stroke-linejoin="round"/><rect x="9.6" y="9.6" width="4.8" height="4.8" fill="#4dff2e" shape-rendering="crispEdges"/><rect x="10.4" y="10.4" width="1.6" height="1.6" fill="#050605" shape-rendering="crispEdges"/></svg></template>
+<template id="B"><svg viewBox="0 0 24 24"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4dff2e" stroke-width="2.2" shape-rendering="crispEdges"/><path d="M3 12 Q12 2.6 21 12 Q12 21.4 3 12Z" fill="#f2f5ee"/><circle cx="12" cy="12" r="4.6" fill="#050605"/><rect x="10" y="10" width="4" height="4" fill="#4dff2e" shape-rendering="crispEdges"/><rect x="9.2" y="8.6" width="1.6" height="1.6" fill="#f2f5ee" shape-rendering="crispEdges"/></svg></template>
+<template id="C"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4dff2e" stroke-width="2.2"/><path fill="#f2f5ee" d="M8 8h8v1h2v1h2v1h1v2h-1v1h-2v1h-2v1H8v-1H6v-1H4v-1H3v-2h1v-1h2V9h2z"/><path fill="#050605" d="M10 8.9h4v1h1v4h-1v1h-4v-1H9v-4h1z"/><rect x="10.5" y="10.5" width="3" height="3" fill="#4dff2e"/><rect x="10" y="9.5" width="1" height="1" fill="#f2f5ee"/></svg></template>
+<template id="D"><svg viewBox="0 0 24 24"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4dff2e" stroke-width="2.2" shape-rendering="crispEdges"/><g fill="#f2f5ee"></g><circle cx="12" cy="12" r="4.4" fill="none" stroke="#4dff2e" stroke-width="1.6"/><rect x="10.6" y="10.6" width="2.8" height="2.8" fill="#4dff2e" shape-rendering="crispEdges"/></svg></template>
+<div id="rows"></div>
+<script>
+// D: dot-matrix almond (same idea as the hero eye) built from dots
+const d = document.querySelector("#D").content.querySelector("g");
+for (let y = 5; y <= 19; y += 1.6) for (let x = 3; x <= 21; x += 1.6) {
+  const u = (x - 12) / 9, top = 12 - 7.2 * (1 - u * u), bot = 12 + 7.2 * (1 - u * u);
+  if (y < top || y > bot) continue;
+  const r = Math.hypot(x - 12, y - 12); if (r < 5.6) continue;
+  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", .62); d.append(c);
+}
+const names = { A: "A · outline eye, pin pupil", B: "B · solid eye, square iris", C: "C · pixel eye (crisp)", D: "D · dot-matrix eye" };
+for (const k of "ABCD") {
+  const svg = document.querySelector("#" + k).innerHTML;
+  const size = (n) => svg.replace("<svg", `<svg width="${n}" height="${n}"`);
+  rows.insertAdjacentHTML("beforeend", `<div class="row"><b>${names[k]}</b>${size(16)}${size(24)}${size(32)}${size(96)}<span class="wm">${size(34)}PINNED<i>CA</i></span><span class="light">${size(48)}</span></div>`);
+}
+</script>
+</body></html>

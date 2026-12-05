@@ -1,0 +1,18 @@
+{
+  "name": "pinnedca-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Official-contract registry and duplicate-ticker detector for tokens on Robinhood Chain (4663).",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --max-old-space-size=384 --disable-warning=ExperimentalWarning src/main.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test test/engine.test.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.5",
+    "viem": "2.48.4"
+  }
+}

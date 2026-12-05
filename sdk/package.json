@@ -1,0 +1,21 @@
+{
+  "name": "pinnedca",
+  "version": "0.1.0",
+  "description": "Which contract is the official one? Check a ticker or a contract address against the PinnedCA registry for Robinhood Chain (chain id 4663).",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.mjs" }
+  },
+  "types": "./index.d.ts",
+  "bin": { "pinnedca": "cli.mjs" },
+  "files": ["index.mjs", "index.d.ts", "cli.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test.mjs" },
+  "keywords": ["robinhood-chain", "token", "contract-address", "official", "copycat", "lookalike", "scam-detection", "token-list", "crypto", "memecoin"],
+  "license": "MIT",
+  "author": "jmsjhn12-commits",
+  "repository": { "type": "git", "url": "git+https://github.com/jmsjhn12-commits/pinnedca.git", "directory": "sdk" },
+  "homepage": "https://github.com/jmsjhn12-commits/pinnedca#readme",
+  "bugs": { "url": "https://github.com/jmsjhn12-commits/pinnedca/issues" }
+}
