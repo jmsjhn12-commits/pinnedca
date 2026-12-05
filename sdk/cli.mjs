@@ -22,18 +22,19 @@ if (!q || args.includes("-h") || args.includes("--help")) {
 
   --json        raw API answer
   --api=URL     another PinnedCA server (or set PINNEDCA_API)`);
-  process.exit(q ? 0 : 1);
-}
+  process.exitCode = q ? 0 : 1;
+} else {
 
 const client = createClient({ baseUrl: apiArg?.slice(6) });
+async function main() {
 try {
   const r = await client.search(q);
-  if (json) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
+  if (json) { console.log(JSON.stringify(r, null, 2)); return void (process.exitCode = 0); }
   const site = `${client.baseUrl}/?q=${encodeURIComponent(q)}`;
   if (r.type === "partial") {
     console.log(yellow(bold("! INCOMPLETE ADDRESS")) + "  copies are made to match the first and last characters. Paste the full 42-character address.");
     for (const t of r.result) console.log(`  ${t.label === "official" ? green("✓ official") : t.label === "same_ticker" || t.label === "lookalike" ? magenta("✕ not official") : dim("· " + t.label)}  $${t.symbol}  ${t.address}`);
-    process.exit(2);
+    return void (process.exitCode = 2);
   }
   if (r.type === "address") {
     const t = r.result;
@@ -44,15 +45,18 @@ try {
     else if (t.label === "unverified") console.log(bold(`· UNVERIFIED $${t.symbol}`) + `  nobody has proven which $${t.symbol} is real${t.sameTicker ? ` (${t.sameTicker} other contracts use it)` : ""}.`);
     else console.log(dim(`· ${t.label.toUpperCase()}`) + `  ${short(t.address)} ${t.text || ""}`);
     console.log(dim(`  ${site}`));
-    process.exit(t.label === "official" ? 0 : bad ? 3 : 4);
+    return void (process.exitCode = t.label === "official" ? 0 : bad ? 3 : 4);
   }
   const s = r.result;
   if (s.official) console.log(green(bold(`✓ OFFICIAL $${s.official.symbol}`)) + `  ${s.official.address}${s.sameTicker ? dim(`  · ${s.sameTicker} other contracts use this ticker`) : ""}`);
   else if (s.officialForSimilarTicker) console.log(magenta(bold(`✕ LOOKALIKE`)) + `  $${s.key} reads like $${s.officialForSimilarTicker.symbol}. Official: ${green(s.officialForSimilarTicker.address)}`);
   else console.log(bold(`· NO OFFICIAL $${s.key} YET`) + `  ${s.sameTicker ? `${s.sameTicker} contracts use it; get the CA from the project's own X or website.` : "no contract with this ticker is indexed."}`);
   console.log(dim(`  ${site}`));
-  process.exit(s.official ? 0 : 4);
+  return void (process.exitCode = s.official ? 0 : 4);
 } catch (e) {
   console.error(magenta(`pinnedca: ${e.message}`));
-  process.exit(1);
+  return void (process.exitCode = 1);
+}
+}
+await main();
 }
