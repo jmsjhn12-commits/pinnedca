@@ -1,7 +1,7 @@
 // pinnedca: which contract is the official one for a ticker on Robinhood Chain (chain id 4663).
 // Thin client for the public PinnedCA API. No dependencies; needs a runtime with fetch (Node 18+, browsers, Bun, Deno).
 
-export const DEFAULT_BASE = "https://pinnedca.com";
+export const DEFAULT_BASE = "https://pinnedca.xyz";
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 
 export class PinnedCAError extends Error {
