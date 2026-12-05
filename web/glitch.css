@@ -542,3 +542,11 @@ h1 { color: var(--white); background: none; -webkit-background-clip: initial; ba
 .dlg textarea:focus, .dlg input:focus { outline: 2px solid var(--neon); outline-offset: 1px; }
 .dlg-act { display: flex; gap: 10px; justify-content: flex-end; }
 .st-cell { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; } .st-cell em { margin-left: 0; }
+
+/* full-bleed: the page uses the whole screen width, with a small edge margin that grows with the screen */
+.wrap { max-width: none; padding-left: clamp(16px, 3vw, 56px); padding-right: clamp(16px, 3vw, 56px); }
+/* wide screens: the copy keeps its reading width, the eye takes the rest */
+@media (min-width: 1500px) { .hero-in { grid-template-columns: minmax(560px, 860px) 1fr; } .hero-vis { height: 640px; } }
+/* mid-size screens: 8 section links don't fit next to the CTA; keep the main ones (the rest stay reachable by scrolling) */
+@media (min-width: 861px) and (max-width: 1360px) { .nav .links a:nth-child(n+6) { display: none; } .nav-in { gap: 20px; } }
+@media (min-width: 861px) and (max-width: 1080px) { .nav .links a:nth-child(n+5) { display: none; } }
