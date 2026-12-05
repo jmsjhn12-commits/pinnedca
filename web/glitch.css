@@ -622,3 +622,29 @@ main > section.sec > * { position: relative; z-index: 1; }
 /* numbers sit in the gap above each section, clear of toggles and cards */
 main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 8px; font-size: clamp(64px, 6vw, 112px); }
 .wallet-top { align-items: center; }
+
+/* ================= rhythm pass: one vertical step between sections ================= */
+:root { --sec-gap: 72px; }
+@media (max-width: 860px) { :root { --sec-gap: 56px; } }
+@media (max-width: 520px) { :root { --sec-gap: 48px; } }
+main > section.sec { padding-top: var(--sec-gap); padding-bottom: 0; }
+main > section.sec.split { padding-bottom: 0; }
+#how { padding: var(--sec-gap) 0; margin-top: var(--sec-gap); }
+#how > .wrap, #how > .sec, #how .wrap.sec { padding-top: 0; }
+#how + section.sec { padding-top: var(--sec-gap); }
+.pulse-grid { margin-bottom: 0; }
+.manifesto { margin-top: var(--sec-gap); }
+/* section numbers fit inside the smaller top gap */
+main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 6px; font-size: clamp(44px, 4.2vw, 78px); }
+#tester { padding-bottom: 0; }
+#how { margin-top: calc(var(--sec-gap) - 16px); padding: calc(var(--sec-gap) - 24px) 0 calc(var(--sec-gap) - 16px); }
+#how + section.sec { padding-top: calc(var(--sec-gap) - 16px); }
+/* watchlist row always spans the full width */
+.watch-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+/* claim example: card and its caption side by side, using the column's full width */
+.claim-preview { max-width: none; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 10px 24px; align-items: center; }
+.claim-preview figcaption { grid-column: 1 / -1; }
+.claim-preview iframe { margin: 0; }
+@media (max-width: 1100px) { .claim-preview { grid-template-columns: 1fr; } }
+/* numbers stay inside the smallest top gap */
+main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 4px; font-size: clamp(40px, 3.6vw, 64px); }
