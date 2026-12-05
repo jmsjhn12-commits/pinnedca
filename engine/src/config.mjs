@@ -22,6 +22,7 @@ export const config = {
   productName: env.PRODUCT_NAME || "PinnedCA",
   adminToken: env.ADMIN_TOKEN || "",
   trustProxy: env.TRUST_PROXY === "1",
+  trustCloudflare: env.TRUST_CLOUDFLARE === "1", // only when the origin accepts traffic from Cloudflare alone
   claimTtlSec: 30 * 60,
   // a proven claim waits in public before it becomes official, so a hacked account or an impostor can be disputed
   pendingSec: Number(process.env.PENDING_SEC ?? 24 * 3600),

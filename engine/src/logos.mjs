@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isIP } from "node:net";
 import { lookup } from "node:dns/promises";
+import { safeFetch } from "./safe-net.mjs";
 import sharp from "sharp";
 import { toFunctionSelector, decodeAbiParameters, getAddress } from "viem";
 
@@ -72,7 +73,7 @@ const cidOf = (u) => {
   return m && /^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,100})(\/[\w.\-\/]{0,200})?$/.test(m[1]) ? m[1] : null;
 };
 
-export function makeLogos({ db, dir, rpc = null, log = () => {}, fetchImpl = fetch, resolvers = [] }) {
+export function makeLogos({ db, dir, rpc = null, log = () => {}, fetchImpl = safeFetch, resolvers = [] }) {
   db.exec(`CREATE TABLE IF NOT EXISTS logos (address TEXT PRIMARY KEY, file TEXT, type TEXT, src TEXT, at INTEGER NOT NULL)`);
   if (!db.prepare("PRAGMA table_info(logos)").all().some((c) => c.name === "hash")) db.exec("ALTER TABLE logos ADD COLUMN hash TEXT");
   const get = db.prepare("SELECT file, type, src, at FROM logos WHERE address = ?");
@@ -93,7 +94,7 @@ export function makeLogos({ db, dir, rpc = null, log = () => {}, fetchImpl = fet
     for (let hop = 0; ; hop++) {
       if (!publicUrl(u)) throw new Error("not a public url");
       if (fetchImpl === fetch) await publicHost(u);
-      r = await fetchImpl(u, { signal: AbortSignal.timeout(timeout), redirect: "manual", headers: { accept: "image/*,application/json;q=0.9" } });
+      r = await fetchImpl(u, { signal: AbortSignal.timeout(timeout), redirect: "manual", headers: { accept: "image/*,application/json;q=0.9" }, maxBytes: max });
       const loc = r.status >= 300 && r.status < 400 && r.headers.get("location");
       if (!loc) break;
       if (hop >= 3) throw new Error("too many redirects");

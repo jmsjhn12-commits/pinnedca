@@ -61,7 +61,8 @@ const HOURS = new Set([1, 6, 24, 168, 720]);
 // the client address, behind a proxy that appends the real peer to X-Forwarded-For (nginx, Caddy, Cloudflare)
 function clientIp(req) {
   if (!config.trustProxy) return req.socket.remoteAddress || "?";
-  const cf = req.headers["cf-connecting-ip"]; if (cf) return String(cf);
+  // CF-Connecting-IP is only trusted when the site really sits behind Cloudflare (anyone can send the header)
+  const cf = config.trustCloudflare && req.headers["cf-connecting-ip"]; if (cf) return String(cf);
   const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
   return xff[xff.length - 1] || req.socket.remoteAddress || "?";
 }

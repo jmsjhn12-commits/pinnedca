@@ -469,3 +469,22 @@ test("a memecoin that only shares a stock token's ticker is told apart from an i
   assert.equal(labels.forToken(A(22)).stockTickerOnly, undefined);
   assert.equal(labels.forToken(A(22)).label, "same_ticker");
 });
+
+test("a claim under review can't leave review by proving itself again", async () => {
+  const s = claimSetup();
+  const c = await s.claims.start({ token: s.token, claimant: s.acct.address, xHandle: "mooncoin" });
+  await s.claims.sign(c.id, await s.acct.signTypedData(forVerify(c.typedData)));
+  s.db.prepare("UPDATE claims SET status = 'contested', x_ok = 1 WHERE id = ?").run(c.id);
+  s.setOembed(() => ({ author_url: "https://twitter.com/mooncoin", html: `<p>${getAddress(s.token)} ${c.code}</p>` }));
+  await assert.rejects(s.claims.verifyX(c.id, "https://x.com/mooncoin/status/1234567890"), /under review/);
+  await assert.rejects(s.claims.verifyWebsite(c.id), /under review|no website/);
+  assert.equal(s.db.prepare("SELECT status FROM claims WHERE id = ?").get(c.id).status, "contested");
+});
+
+import { publicLookup, safeFetch, privateAddress } from "../src/safe-net.mjs";
+test("outbound requests refuse private addresses at connect time", async () => {
+  assert.ok(privateAddress("127.0.0.1") && privateAddress("::ffff:10.0.0.1") && privateAddress("169.254.169.254") && !privateAddress("1.1.1.1"));
+  await assert.rejects(new Promise((res, rej) => publicLookup("localhost", {}, (e, a) => (e ? rej(e) : res(a)))), /private/);
+  await assert.rejects(safeFetch("http://127.0.0.1:8790/api/health"), /private/);
+  await assert.rejects(safeFetch("http://localhost:8790/api/health"), /private/);
+});

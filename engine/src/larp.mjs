@@ -3,6 +3,7 @@
 // PinnedCA's own index, the linked post (X oEmbed), the domain registry (RDAP), the website and GitHub.
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { safeFetch } from "./safe-net.mjs";
 
 const DAY = 86_400_000;
 // names people borrow most; long ones match inside words ("therobinhoodawards"), short ones only as whole words
@@ -33,7 +34,7 @@ function privateIp(ip) {
   return /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|2[3-5]\d\.)/.test(ip);
 }
 
-export function makeLarp({ db, labels, logos, market, log = () => {}, fetchImpl = fetch }) {
+export function makeLarp({ db, labels, logos, market, log = () => {}, fetchImpl = safeFetch }) {
   const getTok = db.prepare("SELECT address, symbol, name, launchpad, creator, block, ts, tx FROM tokens WHERE address = ?");
   const offAddr = db.prepare("SELECT o.address, t.symbol FROM official o JOIN tokens t ON t.address = o.address WHERE o.address = ?");
   const offByX = db.prepare("SELECT o.address, t.symbol FROM official o JOIN tokens t ON t.address = o.address WHERE o.x_handle = ?");
@@ -50,7 +51,7 @@ export function makeLarp({ db, labels, logos, market, log = () => {}, fetchImpl 
       if (u.protocol !== "https:" || u.port || isIP(u.hostname) || !u.hostname.includes(".")) throw new Error("not a public https address");
       const addrs = await lookup(u.hostname, { all: true });
       if (!addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error("private address");
-      const r = await fetchImpl(u, { redirect: "manual", signal: AbortSignal.timeout(timeout), headers: { accept, "user-agent": "PinnedCA-checker/1.0" } });
+      const r = await fetchImpl(u.toString(), { redirect: "manual", signal: AbortSignal.timeout(timeout), headers: { accept, "user-agent": "PinnedCA-checker/1.0" }, maxBytes: max * 2 });
       if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { u = new URL(r.headers.get("location"), u); continue; }
       if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
       const reader = r.body.getReader(); const parts = []; let n = 0;

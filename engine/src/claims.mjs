@@ -7,6 +7,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { config, CHAIN_ID } from "./config.mjs";
 import { tx } from "./db.mjs";
+import { safeFetch } from "./safe-net.mjs";
 import { keccak256, stringToHex } from "viem";
 
 // binds signatures to this deployment, so a signature made for staging can't be replayed on production
@@ -64,12 +65,14 @@ function privateIp(ip) {
 }
 
 // Fetch only public https hosts, no redirects, small bodies (the URL comes from a user).
-export async function safeFetchJson(url, fetchImpl = fetch) {
+export async function safeFetchJson(url, fetchImpl = safeFetch) {
   const u = new URL(url);
   if (u.protocol !== "https:" || u.port || isIP(u.hostname) || !u.hostname.includes(".") || /localhost$/i.test(u.hostname)) throw new Error("website must be a public https domain");
   const addrs = await lookup(u.hostname, { all: true });
   if (!addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error("website resolves to a private address");
-  const r = await fetchImpl(u, { redirect: "error", signal: AbortSignal.timeout(10_000), headers: { accept: "application/json" } });
+  let r;
+  try { r = await fetchImpl(u.toString(), { redirect: "error", signal: AbortSignal.timeout(10_000), headers: { accept: "application/json" }, maxBytes: 65_536 }); }
+  catch (e) { throw Object.assign(new Error(e?.code === "EPRIVATE" ? "website resolves to a private address" : /large/.test(e?.message) ? "file too large" : "website unreachable"), { unreachable: e?.code !== "EPRIVATE" }); }
   if (!r.ok) throw Object.assign(new Error(`website answered HTTP ${r.status}`), { unreachable: r.status >= 500 || r.status === 429 });
   if (Number(r.headers.get("content-length") || 0) > 65_536) throw new Error("file too large");
   const reader = r.body.getReader(); const parts = []; let n = 0;
@@ -78,7 +81,8 @@ export async function safeFetchJson(url, fetchImpl = fetch) {
     n += value.length; if (n > 65_536) { reader.cancel().catch(() => {}); throw new Error("file too large"); }
     parts.push(Buffer.from(value));
   }
-  return JSON.parse(Buffer.concat(parts).toString("utf8"));
+  try { return JSON.parse(Buffer.concat(parts).toString("utf8")); }
+  catch { throw new Error("pinnedca.json is not valid JSON"); }
 }
 
 export function makeClaims(ctx) {
@@ -176,7 +180,8 @@ export function makeClaims(ctx) {
   async function verifyX(id, tweetUrl) {
     const c = get.get(id);
     if (!c) throw new Error("claim not found");
-    if (!["signed", "contested"].includes(c.status)) throw new Error("sign the claim first");
+    if (c.status === "contested") throw new Error("this claim is under review; a reviewer decides it");
+    if (c.status !== "signed") throw new Error("sign the claim first");
     if (!c.x_handle) throw new Error("no X handle on this claim");
     const m = /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d{5,25})/.exec(tweetUrl || "");
     if (!m) throw new Error("give a link like https://x.com/handle/status/123…");
@@ -197,9 +202,10 @@ export function makeClaims(ctx) {
   async function verifyWebsite(id) {
     const c = get.get(id);
     if (!c) throw new Error("claim not found");
-    if (!["signed", "contested"].includes(c.status)) throw new Error("sign the claim first");
+    if (c.status === "contested") throw new Error("this claim is under review; a reviewer decides it");
+    if (c.status !== "signed") throw new Error("sign the claim first");
     if (!c.website) throw new Error("no website on this claim");
-    const j = await dnsSafe(`https://${c.website}/.well-known/pinnedca.json`, fetchImpl);
+    const j = await dnsSafe(`https://${c.website}/.well-known/pinnedca.json`);
     const list = (Array.isArray(j?.tokens) ? j.tokens : []).map((x) => String(typeof x === "string" ? x : x?.address || "").toLowerCase());
     if (Number(j?.chainId) !== CHAIN_ID || !list.includes(c.token)) throw new Error("pinnedca.json does not list this contract for chainId 4663");
     db.prepare("UPDATE claims SET web_ok = 1, updated = ? WHERE id = ?").run(now(), id);
@@ -208,7 +214,7 @@ export function makeClaims(ctx) {
 
   function promote(id) {
     const c = get.get(id);
-    if (!(c.x_ok || c.web_ok) || !["signed", "contested"].includes(c.status)) return view(c);
+    if (!(c.x_ok || c.web_ok) || c.status !== "signed") return view(c);
     const t = tokenRow.get(c.token);
     const holders = db.prepare("SELECT * FROM official WHERE skel = ?").all(t.skel);
     if (holders.some((o) => o.tier === 0)) {
@@ -274,7 +280,7 @@ export function makeClaims(ctx) {
       }
     }
     if (c.web_ok && c.website) {
-      const j = await dnsSafe(`https://${c.website}/.well-known/pinnedca.json`, fetchImpl).catch((e) => {
+      const j = await dnsSafe(`https://${c.website}/.well-known/pinnedca.json`).catch((e) => {
         if (e?.unreachable || e?.name === "TimeoutError" || /fetch failed|ENOTFOUND|ECONN|EAI_AGAIN/i.test(String(e?.message) + String(e?.cause?.code))) unreachable = true;
         return null;
       });
