@@ -37,6 +37,8 @@ export function openDb(path) {
     CREATE INDEX IF NOT EXISTS tokens_pad ON tokens(launchpad);
     CREATE INDEX IF NOT EXISTS tokens_meta_all ON tokens(meta);
     CREATE INDEX IF NOT EXISTS tokens_ts_key ON tokens(ts, key, meta);
+    -- first launch of a ticker in one seek (MIN(block) per key), instead of visiting every row with that key
+    CREATE INDEX IF NOT EXISTS tokens_key_block ON tokens(key, block, meta);
 
     -- the one official contract per skeleton
     CREATE TABLE IF NOT EXISTS official (

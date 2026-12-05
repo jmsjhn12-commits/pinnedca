@@ -50,7 +50,7 @@ export function makeLabels(db, { readToken = null } = {}) {
   }
   // how many tokens a launcher has made (capped): a launcher with dozens is a bot or a launchpad's shared wallet
   const launchesByCreator = db.prepare("SELECT COUNT(*) n FROM (SELECT 1 FROM tokens INDEXED BY tokens_creator WHERE creator = ? LIMIT 1000)");
-  const firstOfKey = db.prepare("SELECT address, symbol, name, launchpad, block, ts, creator FROM tokens INDEXED BY tokens_key WHERE key = ? AND meta = 1 ORDER BY block ASC LIMIT 1");
+  const firstOfKey = db.prepare("SELECT address, symbol, name, launchpad, block, ts, creator FROM tokens INDEXED BY tokens_key_block WHERE key = ? AND meta = 1 ORDER BY block ASC LIMIT 1");
 
   function forToken(address) {
     const a = String(address || "").toLowerCase();

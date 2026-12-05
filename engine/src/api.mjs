@@ -91,13 +91,27 @@ export function makeApi(ctx) {
   const { db, labels, claims, market } = ctx;
   const general = limiter(240), writes = limiter(20), marketHits = limiter(40), logoHits = limiter(900), walletHits = limiter(6);
 
+  // Whole-table counts walk ~2M index entries: cheap on a warm SSD, tens of seconds on a busy shared disk,
+  // and node:sqlite blocks the event loop while they run. They change slowly, so they're refreshed every
+  // 10 minutes; between refreshes the token total moves forward with the newest rowids.
+  const countOf = (sql, ...a) => db.prepare(sql).get(...a).n;
+  const heavy = cached(10 * 60_000, () => ({
+    tokens: countOf("SELECT COUNT(*) n FROM tokens WHERE launchpad <> 'registry'"),
+    labelled: countOf("SELECT COUNT(*) n FROM tokens WHERE meta = 1"),
+    metadataPending: countOf("SELECT COUNT(*) n FROM tokens WHERE meta = 0"),
+    perPad: new Map(db.prepare("SELECT launchpad, COUNT(*) n FROM tokens GROUP BY launchpad").all().map((r) => [r.launchpad, r.n])),
+    rowid: Number(db.prepare("SELECT MAX(rowid) r FROM tokens").get().r || 0),
+  }));
   const stats = cached(15_000, () => {
-    const c = (sql, ...a) => db.prepare(sql).get(...a).n;
+    const c = countOf;
     const target = Number(getMeta(db, "backfill:target", 0));
+    const hv = heavy();
+    // launches since the last full count: rowids only grow, so this reads a handful of rows
+    const fresh = db.prepare("SELECT COUNT(*) n, SUM(meta = 1) m FROM tokens WHERE rowid > ? AND launchpad <> 'registry'").get(hv.rowid);
     return {
-      tokens: c("SELECT COUNT(*) n FROM tokens WHERE launchpad <> 'registry'"),
-      labelled: c("SELECT COUNT(*) n FROM tokens WHERE meta = 1"),
-      metadataPending: c("SELECT COUNT(*) n FROM tokens WHERE meta = 0"),
+      tokens: hv.tokens + (fresh.n || 0),
+      labelled: hv.labelled + (fresh.m || 0),
+      metadataPending: hv.metadataPending,
       official: { issuer: c("SELECT COUNT(*) n FROM official WHERE tier = 0"), creatorVerified: c("SELECT COUNT(*) n FROM official WHERE tier = 1") },
       claimsOpen: c("SELECT COUNT(*) n FROM claims WHERE status IN ('signed','contested')"),
       backfill: {
@@ -105,7 +119,7 @@ export function makeApi(ctx) {
         launchpads: factories.map((f) => {
           const cur = Number(getMeta(db, `cursor:${f.id}`, f.fromBlock));
           const pct = target > f.fromBlock ? Math.min(100, Math.round(((cur - f.fromBlock) / (target - f.fromBlock)) * 1000) / 10) : 100;
-          return { id: f.id, name: f.name, progress: pct, tokens: c("SELECT COUNT(*) n FROM tokens WHERE launchpad = ?", f.id) };
+          return { id: f.id, name: f.name, progress: pct, tokens: hv.perPad.get(f.id) || 0 };
         }),
       },
       live: { head: Number(getMeta(db, "tail:head", 0)), cursor: Number(getMeta(db, "tail:cursor", 0)), at: Number(getMeta(db, "tail:at", 0)) },
@@ -153,7 +167,7 @@ export function makeApi(ctx) {
   const activity = cached(20_000, () => {
     const now = Math.floor(Date.now() / 1000), since = now - 3600, since24 = now - 86400;
     const rows = db.prepare("SELECT key, ts, block FROM tokens INDEXED BY tokens_ts_key WHERE ts >= ? AND meta = 1 AND launchpad <> 'registry'").all(since24);
-    const firstBlock = db.prepare("SELECT MIN(block) b FROM tokens INDEXED BY tokens_key WHERE key = ?");
+    const firstBlock = db.prepare("SELECT MIN(block) b FROM tokens INDEXED BY tokens_key_block WHERE key = ?");
     const memo = new Map();
     const reused = (r) => { if (!r.key) return false; if (!memo.has(r.key)) memo.set(r.key, firstBlock.get(r.key).b); return r.block > memo.get(r.key); };
     const minutes = Array.from({ length: 60 }, () => ({ launches: 0, copies: 0 }));
