@@ -1,4 +1,10 @@
+<p align="center"><img src="web/og.png" alt="PinnedCA: one ticker, one real contract" width="100%"></p>
+
+<p align="center"><img src="web/icon-256.png" alt="PinnedCA logo" width="72"></p>
+
 # PinnedCA
+
+<p align="center"><a href="https://pinnedca.xyz">pinnedca.xyz</a></p>
 
 Which contract is the real one? PinnedCA keeps **one official contract per ticker** for tokens deployed on Robinhood Chain (chain id 4663) and labels every other contract that copies the ticker.
 
