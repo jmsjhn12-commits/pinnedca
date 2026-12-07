@@ -661,8 +661,3 @@ main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 4px; font-size
 .nav-x svg { display: block; }
 @media (max-width: 1360px) { .nav-x span { display: none; } }
 @media (max-width: 860px) { .nav-x { margin-left: auto; } .nav-x + .nav-cta + .menu-btn { margin-left: 0; } }
-
-/* npm card under the "use the list" grids */
-.npm-card { margin-top: 24px; display: grid; grid-template-columns: 1fr minmax(280px, 1.2fr); gap: 24px; align-items: center; }
-.npm-card .codebox { margin: 0; }
-@media (max-width: 860px) { .npm-card { grid-template-columns: 1fr; } }
