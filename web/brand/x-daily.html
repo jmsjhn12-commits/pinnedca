@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- Daily data card 1600x900 for X. Reads x/daily.json (written by x/make-daily.sh from the live API)
+     and x/recent.json; the hero eye locks on the most-copied ticker that has an official contract. -->
+<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/glitch.css?v=27">
+<style>
+html, body { margin: 0; width: 1600px; height: 900px; overflow: hidden; background: var(--abyss); }
+.bn { position: relative; width: 1600px; height: 900px; }
+.bn > .c { position: absolute; width: 30px; height: 30px; border: 0 solid var(--neon); z-index: 5; }
+.tl { top: 30px; left: 30px; border-width: 3px 0 0 3px !important; } .tr { top: 30px; right: 30px; border-width: 3px 3px 0 0 !important; }
+.bl { bottom: 30px; left: 30px; border-width: 0 0 3px 3px !important; } .br { bottom: 30px; right: 30px; border-width: 0 3px 3px 0 !important; }
+.hero-vis { position: absolute !important; left: 700px; right: 50px; top: 40px; height: 520px !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%); mask-image: linear-gradient(90deg, transparent 0, #000 22%); }
+.hero-vis .eye-id { bottom: 6px; left: 230px; font-size: 16px; } .hero-vis .eye-id dd { max-width: 420px; }
+.hero-vis .eye-boxes { top: 20px; } .hero-vis .eye-code { top: 58px; bottom: 6px; font-size: 13px; }
+.brand { position: absolute; top: 76px; left: 84px; display: flex; align-items: center; gap: 14px; z-index: 3; }
+.wm { font: 400 34px/1 var(--display); color: var(--white); } .wm b { font-weight: 400; background: var(--neon); color: #000; padding: 4px 9px 1px; margin-left: 5px; }
+.day { margin-left: 18px; font: 400 18px/1 var(--mono); color: var(--steel); letter-spacing: .06em; }
+.big { position: absolute; left: 80px; top: 150px; z-index: 3; }
+.big .k { font: 400 18px/1 var(--mono); color: var(--neon); letter-spacing: .06em; }
+.big .n { font: 400 150px/.9 var(--display); color: var(--white); margin: 10px 0 0; }
+.big .n2 { font: 400 150px/.9 var(--display); color: transparent; margin: 18px 0 0;
+  background: repeating-linear-gradient(0deg, var(--alert) 0 3px, rgba(232,121,249,.62) 3px 4px); -webkit-background-clip: text; background-clip: text; }
+.big .s { font: 400 22px/1.3 var(--mono); color: var(--cloud); margin-top: 6px; letter-spacing: .03em; }
+.rows { position: absolute; left: 84px; right: 84px; top: 610px; z-index: 3; }
+.rh { font: 400 16px/1 var(--mono); color: var(--steel); letter-spacing: .08em; margin-bottom: 10px; }
+.row { display: grid; grid-template-columns: 260px 1fr 300px; align-items: center; gap: 24px; border-top: 1px solid var(--rule); padding: 11px 0;
+  font: 400 22px/1.2 var(--mono); color: var(--cloud); }
+.row:last-child { border-bottom: 1px solid var(--rule); }
+.tk { font: 400 40px/1 var(--display); color: var(--white); }
+.ok b, .no b { font-weight: 400; padding: 2px 8px; margin-right: 12px; }
+.ok { color: var(--neon); } .ok b { background: var(--neon); color: #000; }
+.no { color: var(--amber); } .no b { background: var(--amber); color: #000; }
+.cp { text-align: right; color: var(--alert); font: 400 38px/1 var(--display); } .cp small { font: 400 17px var(--mono); color: var(--steel); margin-left: 10px; }
+.disc { position: absolute; right: 84px; bottom: 44px; font: 400 14px/1 var(--mono); color: var(--steel); z-index: 3; }
+</style></head><body>
+<div class="bn">
+  <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+  <div class="hero-vis"></div>
+  <div class="brand"><svg width="42" height="42" viewBox="0 0 24 24"><path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="#4ade80" stroke-width="2.2" shape-rendering="crispEdges"/><path d="M3 12 Q12 2.6 21 12 Q12 21.4 3 12Z" fill="#f4f4f5"/><circle cx="12" cy="12" r="4.6" fill="#0a0a0a"/><rect x="10" y="10" width="4" height="4" fill="#4ade80" shape-rendering="crispEdges"/><rect x="9.2" y="8.6" width="1.6" height="1.6" fill="#f4f4f5" shape-rendering="crispEdges"/></svg><span class="wm">PINNED<b>CA</b></span><span class="day" id="day">LAST 24H</span></div>
+  <div class="big">
+    <div class="k">_ NEW TOKENS, LAST 24H</div>
+    <div class="n" id="launches">—</div>
+    <div class="n2" id="copies">—</div>
+    <div class="s" id="pct">reused a ticker that already existed</div>
+  </div>
+  <div class="rows"><div class="rh">MOST-COPIED TICKERS · LAST 24H</div><div id="rows"></div></div>
+  <div class="disc">pinnedca.xyz · independent registry, not affiliated with Robinhood</div>
+</div>
+<script type="module">
+import { makeEye } from "/eye.js?v=4";
+const d = await (await fetch("/brand/x/daily.json")).json();
+const fmt = (n) => n.toLocaleString("en-US");
+// tickers are chosen by whoever deployed the token: escape everything that goes into innerHTML
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (a) => /^0x[0-9a-fA-F]{40}$/.test(a || "") ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
+document.getElementById("day").textContent = `LAST 24H · ${d.date}`;
+document.getElementById("launches").textContent = fmt(d.launches24h);
+document.getElementById("copies").textContent = fmt(d.copies24h);
+document.getElementById("pct").textContent = `${Math.round(100 * d.copies24h / d.launches24h)}% reused a ticker that already existed`;
+document.getElementById("rows").innerHTML = d.top.slice(0, 3).map((t) => `<div class="row"><span class="tk">${esc(String(t.ticker).slice(0, 14))}</span>${
+  t.official ? `<span class="ok"><b>OFFICIAL</b>${short(t.official)}</span>` : `<span class="no"><b>NO OFFICIAL YET</b>claim it free</span>`
+}<span class="cp">${fmt(Number(t.contracts) || 0)}<small>CONTRACTS · 24H</small></span></div>`).join("");
+const eye = makeEye(document.querySelector(".hero-vis"));
+eye.seed(await (await fetch("/brand/x/recent.json")).json());
+const lock = d.top.find((t) => t.official) || d.top[0];
+eye.scan(lock.ticker);
+eye.result({ label: lock.official ? "official" : "unknown", symbol: lock.ticker, address: lock.official || "", others: lock.contracts - (lock.official ? 1 : 0) });
+</script>
+</body></html>

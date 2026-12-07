@@ -1,0 +1,22 @@
+{
+ "date": "7 DEC 2026",
+ "launches24h": 1092,
+ "copies24h": 932,
+ "top": [
+  {
+   "ticker": "AMC",
+   "contracts": 12,
+   "official": "0x05a3d1cd21d0c88145e82600e62e7e496e0f222b"
+  },
+  {
+   "ticker": "BLIP",
+   "contracts": 11,
+   "official": null
+  },
+  {
+   "ticker": "BITCOINER",
+   "contracts": 10,
+   "official": null
+  }
+ ]
+}
