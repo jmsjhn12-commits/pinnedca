@@ -654,3 +654,10 @@ main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 4px; font-size
   .hero-in { grid-template-columns: minmax(520px, .8fr) 1.2fr; gap: 40px; }
   .hero-vis { height: clamp(560px, 38vw, 720px); }
 }
+
+/* X account link in the nav */
+.nav-x { display: inline-flex; align-items: center; gap: 8px; color: var(--cloud); text-decoration: none; font: 400 14px/1 var(--mono); letter-spacing: .04em; padding: 10px 6px; }
+.nav-x:hover { color: var(--neon); }
+.nav-x svg { display: block; }
+@media (max-width: 1360px) { .nav-x span { display: none; } }
+@media (max-width: 860px) { .nav-x { margin-left: auto; } .nav-x + .nav-cta + .menu-btn { margin-left: 0; } }
