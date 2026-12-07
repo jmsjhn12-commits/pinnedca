@@ -660,4 +660,5 @@ main > section.sec:not([hidden]):not(#verdict-sec)::before { top: 4px; font-size
 .nav-x:hover { color: var(--neon); }
 .nav-x svg { display: block; }
 @media (max-width: 1360px) { .nav-x span { display: none; } }
-@media (max-width: 860px) { .nav-x { margin-left: auto; } .nav-x + .nav-cta + .menu-btn { margin-left: 0; } }
+@media (max-width: 860px) { .nav-in { gap: 14px; } .nav-x { margin-left: auto; padding: 10px 4px; } .nav-gh { margin-left: 0; } .nav-x + .nav-cta + .menu-btn, .nav-gh + .nav-cta + .menu-btn { margin-left: 0; } }
+@media (max-width: 1700px) { .nav-gh span { display: none; } }
