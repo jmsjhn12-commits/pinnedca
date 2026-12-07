@@ -38,17 +38,22 @@ export function maskedHash(code) {
   return keccak256(out);
 }
 
+const short = (a) => (a && a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
+
 export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
   db.exec(`CREATE TABLE IF NOT EXISTS templates (launchpad TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (launchpad, hash));
     CREATE TABLE IF NOT EXISTS codeinfo (address TEXT PRIMARY KEY, hash TEXT, impl TEXT, size INTEGER, at INTEGER NOT NULL);`);
   if (!db.prepare("PRAGMA table_info(codeinfo)").all().some((c) => c.name === "deleg")) db.exec("ALTER TABLE codeinfo ADD COLUMN deleg INTEGER");
-  const tok = db.prepare("SELECT address, launchpad FROM tokens WHERE address = ?");
+  const tok = db.prepare("SELECT address, launchpad, creator FROM tokens WHERE address = ?");
+  const launchesBy = db.prepare("SELECT COUNT(*) n FROM tokens WHERE creator = ?");
   const bump = db.prepare("INSERT INTO templates (launchpad, hash, n) VALUES (?, ?, 1) ON CONFLICT(launchpad, hash) DO UPDATE SET n = n + 1");
-  const top = db.prepare("SELECT hash, n FROM templates WHERE launchpad = ? ORDER BY n DESC LIMIT 1");
+  const variants = db.prepare("SELECT hash, n FROM templates WHERE launchpad = ? ORDER BY n DESC");
   const total = db.prepare("SELECT SUM(n) n FROM templates WHERE launchpad = ?");
   const seen = db.prepare("SELECT * FROM codeinfo WHERE address = ?");
   const putSeen = db.prepare("INSERT OR REPLACE INTO codeinfo (address, hash, impl, size, at, deleg) VALUES (?, ?, ?, ?, ?, ?)");
   const sample = db.prepare("SELECT address FROM tokens WHERE launchpad = ? AND meta = 1 ORDER BY RANDOM() LIMIT 12");
+  // launchpads ship new token versions (Doppler: one implementation per front end such as Bankr), so also learn from recent launches
+  const recent = db.prepare("SELECT address FROM tokens WHERE launchpad = ? AND meta = 1 ORDER BY block DESC LIMIT 24");
 
   // the code fingerprint of one address (clones are fingerprinted by their implementation)
   async function fingerprint(address) {
@@ -65,17 +70,22 @@ export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
     return row;
   }
 
-  // learn each launchpad's usual template from a dozen of its tokens, once
+  // learn each launchpad's templates from a random dozen plus its latest launches, again once a day.
+  // A launchpad can have several templates (one per token version); each one seen on 3+ tokens and 5%+ of the sample counts.
   const learning = new Map();
   async function template(launchpad) {
-    if ((total.get(launchpad)?.n || 0) < 8 && !learning.has(launchpad)) {
-      learning.set(launchpad, (async () => {
-        for (const r of sample.all(launchpad)) { const f = await fingerprint(r.address).catch(() => null); if (f) bump.run(launchpad, f.hash); }
-      })().catch((e) => log("template learn", launchpad, e.message)));
+    const prev = learning.get(launchpad);
+    if (!prev || Date.now() - prev.at > 86_400_000) {
+      const fresh = (total.get(launchpad)?.n || 0) < 8;
+      learning.set(launchpad, { at: Date.now(), p: (async () => {
+        const rows = [...(fresh ? sample.all(launchpad) : []), ...recent.all(launchpad)];
+        for (const r of new Map(rows.map((x) => [x.address, x])).values()) { const f = await fingerprint(r.address).catch(() => null); if (f) bump.run(launchpad, f.hash); }
+      })().catch((e) => log("template learn", launchpad, e.message)) });
     }
-    await learning.get(launchpad);
-    const t = top.get(launchpad), n = total.get(launchpad)?.n || 0;
-    return t && t.n >= 3 ? { hash: t.hash, share: t.n / n, n } : null;
+    await learning.get(launchpad).p;
+    const n = total.get(launchpad)?.n || 0;
+    const list = variants.all(launchpad).filter((v) => v.n >= 3 && v.n / n >= 0.05).map((v) => ({ hash: v.hash, share: v.n / n, n }));
+    return list.length ? { hash: list[0].hash, share: list[0].share, n, variants: list } : null;
   }
 
   const wordAddr = (w) => (w && w.length >= 66 ? "0x" + w.slice(-40) : null);
@@ -130,9 +140,10 @@ export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
       add("code", "bad", "No contract code", "There is no contract at this address, so it cannot be a token.");
       return { address: a, checks, at: Date.now(), bad: 1, warn: 0 };
     }
-    const standard = !!(fp && fp !== ERR && tpl && fp.hash === tpl.hash);
+    const match = fp && fp !== ERR && tpl ? tpl.variants.find((v) => v.hash === fp.hash) : null;
+    const standard = !!match;
     if (fp === ERR) { /* already said */ }
-    else if (standard) add("code", "ok", "Standard launchpad code", `Same code as ${Math.round(tpl.share * 100)}% of the ${tpl.n} sampled tokens from this launchpad: no extra functions were added to this one.`);
+    else if (standard) add("code", "ok", "Standard launchpad code", `Same code as ${Math.round(match.share * 100)}% of the ${tpl.n} sampled tokens from this launchpad: no extra functions were added to this one.`);
     else if (tpl) add("code", "warn", "Different code from its launchpad", "Most tokens from this launchpad share one template; this one does not. Custom code can hide extra powers. Read the contract before buying.");
     else add("code", "info", "Code not compared", t?.launchpad === "registry" ? "Issuer-listed token: not a launchpad template." : "Not enough tokens from this launchpad to learn its template yet.");
 
@@ -142,7 +153,7 @@ export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
     const live = fp && fp !== ERR;
     if (beacon) add("proxy", "warn", "Upgradeable (beacon proxy)", `Its code comes from the beacon at ${beacon}. Whoever controls that beacon can change what the token does.`);
     else if (impl1967) add("proxy", "warn", "Upgradeable (proxy)", `The code can be replaced: its EIP-1967 implementation slot points to ${impl1967}${admin ? `, upgrades by ${admin}` : ""}. Whoever controls upgrades can change what the token does.`);
-    else if (live && fp.impl) add("proxy", "info", "Shared clone", `A minimal clone of ${fp.impl}, the same implementation every token of this launchpad uses. Clones of this kind cannot be upgraded.`);
+    else if (live && fp.impl) add("proxy", "info", standard ? "Shared clone" : "Clone", standard ? `A minimal clone of ${fp.impl}, an implementation many tokens of this launchpad share. Clones of this kind cannot be upgraded.` : `A minimal clone of ${fp.impl}. Clones of this kind cannot be upgraded, but that implementation is not one this launchpad's tokens usually use.`);
     else if ([implSlot, beaconSlot].includes(ERR) || !live) add("proxy", "info", "Upgradeability not read", "The node didn't answer for the proxy slots; try again in a minute.");
     else if (fp.deleg) add("proxy", standard ? "info" : "warn", "Runs other contracts' code", `No standard proxy slot is set, but the code contains DELEGATECALL: it can execute another contract's code as its own.${standard ? " This is part of the launchpad's shared template." : " Read how that target is chosen."}`);
     else add("proxy", "ok", "Not upgradeable", "No proxy slot, no clone pattern and no DELEGATECALL: the code you see is the code that runs.");
@@ -170,9 +181,12 @@ export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
       // contracts (pools, launchpad curves, lockers) hold supply for everyone: count wallets only
       const holders = (g.holders || []).filter((h) => h.address.toLowerCase() !== POOL_MANAGER && h.address.toLowerCase() !== DEAD && !ZERO.test(h.address.toLowerCase()) && String(h.is_contract) !== "1");
       const top10 = holders.slice(0, 10).reduce((s, h) => s + Number(h.percent || 0), 0) * 100;
-      if (g.holders) add("holders", top10 > 50 ? "bad" : top10 > 25 ? "warn" : "ok", `Top 10 wallets hold ${Math.round(top10 * 10) / 10}%`, `Pools, launchpad curves and burn addresses excluded.${g.holder_count ? ` ${Number(g.holder_count).toLocaleString("en-US")} holders.` : ""} ${src}`);
+      if (g.holders) add("holders", top10 > 50 ? "bad" : top10 > 25 ? "warn" : "ok", `Top 10 wallets hold ${Math.round(top10 * 10) / 10}%`, `Pools, launchpad curves and burn addresses excluded. ${src}`);
       const same = Number(g.honeypot_with_same_creator || 0);
-      if (same > 0 && t?.launchpad !== "registry") add("creator", "warn", `${same} honeypot${same > 1 ? "s" : ""} from the same creator`, `GoPlus counts ${same} other token${same > 1 ? "s" : ""} from this creator address that it marks as honeypots. Shared launcher addresses inflate this number. ${src}`);
+      // GoPlus's "creator" is often the launchpad factory or a shared launcher: then the count covers everyone who launched through it
+      const gc = String(g.creator_address || "").toLowerCase();
+      const shared = !gc || (t?.creator && gc !== t.creator.toLowerCase()) || (launchesBy.get(gc)?.n || 0) > 50;
+      if (same > 0 && t?.launchpad !== "registry") add("creator", shared ? "info" : "warn", shared ? `Launcher shared with ${same} GoPlus-flagged honeypot${same > 1 ? "s" : ""}` : `${same} honeypot${same > 1 ? "s" : ""} from the same creator`, shared ? `GoPlus counts ${same} honeypot${same > 1 ? "s" : ""} from ${short(gc) || "the creator address"}, which is a launchpad factory or shared launcher used by many people. It says nothing about this token's own creator. ${src}` : `GoPlus counts ${same} other token${same > 1 ? "s" : ""} from this creator address that it marks as honeypots. ${src}`);
     } else add("goplus", "info", "Second opinion unavailable", "GoPlus had no data for this contract yet (new tokens take a few minutes).");
 
     const v = { address: a, checks, at: Date.now(), partial: unread, bad: checks.filter((c) => c.status === "bad").length, warn: checks.filter((c) => c.status === "warn").length };

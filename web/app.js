@@ -485,7 +485,10 @@ async function hydrateDev(root, seq) {
       const p = await api(`/api/deployer/${el.dataset.dev}?by=token`);
       if (seq !== searchSeq) return;
       el.innerHTML = devPanel(p, true);
-      setFlags(root, seq, "dev", [p.launches >= 20 && `Its launcher made ${fmt(p.launches)} tokens`, p.reusedTicker.pct >= 50 && `${p.reusedTicker.pct}% of that launcher's tokens reused a ticker someone else had`]);
+      // over 50 launches the address is almost always a launchpad's shared launcher or a bot relay, not this token's own team:
+      // its history is shown in the panel, but it does not count against this token
+      const own = p.launches <= 50;
+      setFlags(root, seq, "dev", [own && p.launches >= 20 && `Its launcher made ${fmt(p.launches)} tokens`, own && p.launches >= 5 && p.reusedTicker.pct >= 50 && `${p.reusedTicker.pct}% of that launcher's tokens reused a ticker someone else had`]);
     } catch { if (seq === searchSeq) el.innerHTML = `<p class="small">Launcher unknown for this contract.</p>`; }
   }
 }
@@ -557,7 +560,7 @@ function mktPanel(m) {
   const row = (k, v, warn) => `<dt>${k}</dt><dd${warn ? ' class="warn-text"' : ""}>${v}</dd>`;
   let h = `<dl class="kv">
     ${row("Price", usd(m.priceUsd))}
-    ${row(m.issuer ? "DEX liquidity" : "Liquidity", !m.pools?.length ? "No DEX pool found" : m.liquidityUsd == null ? `Unpriced (paired with ${esc((m.unpricedQuotes || []).map((q) => q.startsWith("0x") ? short(q) : "$" + q).join(", ") || "another token")})` : usd(m.liquidityUsd), !m.issuer && m.pools?.length && m.liquidityUsd != null && m.liquidityUsd < 1000)}
+    ${row(m.issuer ? "DEX liquidity" : "Liquidity", !m.pools?.length ? "No DEX pool found" : m.liquidityUsd == null ? `Unpriced (paired with ${esc((m.unpricedQuotes || []).map((q) => q.startsWith("0x") ? short(q) : "$" + q).join(", ") || "another token")})` : usd(m.liquidityUsd) + (!m.issuer && !m.swaps24h && (m.holders ?? 0) <= 10 ? ' <span class="muted">· starting pool from the launchpad, no trades yet: nobody has put money in</span>' : ""), !m.issuer && m.pools?.length && m.liquidityUsd != null && m.liquidityUsd < 1000)}
     ${row("Market cap", usd(m.marketCapUsd))}
     ${row("24h trades", `${fmt(m.swaps24h)}${m.capped ? "+" : ""} · ${usd(m.volume24hUsd)} volume`)}
     ${m.issuer ? row("Holders", '<span class="muted">Issuer token: holders and transfer test not measured</span>') : row("Holders", m.holders == null ? "—" : fmt(m.holders) + (m.holdersCapped ? "+" : ""))}
