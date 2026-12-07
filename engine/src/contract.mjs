@@ -44,8 +44,9 @@ export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
   db.exec(`CREATE TABLE IF NOT EXISTS templates (launchpad TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (launchpad, hash));
     CREATE TABLE IF NOT EXISTS codeinfo (address TEXT PRIMARY KEY, hash TEXT, impl TEXT, size INTEGER, at INTEGER NOT NULL);`);
   if (!db.prepare("PRAGMA table_info(codeinfo)").all().some((c) => c.name === "deleg")) db.exec("ALTER TABLE codeinfo ADD COLUMN deleg INTEGER");
-  const tok = db.prepare("SELECT address, launchpad, creator FROM tokens WHERE address = ?");
-  const launchesBy = db.prepare("SELECT COUNT(*) n FROM tokens WHERE creator = ?");
+  const tok = db.prepare("SELECT address, launchpad, creator, sender FROM tokens WHERE address = ?");
+  // same rule as deployer.mjs: the launch event's creator, else the launch transaction's sender
+  const launchesBy = db.prepare("SELECT (SELECT COUNT(*) FROM tokens INDEXED BY tokens_creator WHERE creator = ?1) + (SELECT COUNT(*) FROM tokens INDEXED BY tokens_sender WHERE sender = ?1 AND creator IS NULL) n");
   const bump = db.prepare("INSERT INTO templates (launchpad, hash, n) VALUES (?, ?, 1) ON CONFLICT(launchpad, hash) DO UPDATE SET n = n + 1");
   const variants = db.prepare("SELECT hash, n FROM templates WHERE launchpad = ? ORDER BY n DESC");
   const total = db.prepare("SELECT SUM(n) n FROM templates WHERE launchpad = ?");
@@ -185,7 +186,8 @@ export function makeContracts({ db, rpc, log = () => {}, fetchImpl = fetch }) {
       const same = Number(g.honeypot_with_same_creator || 0);
       // GoPlus's "creator" is often the launchpad factory or a shared launcher: then the count covers everyone who launched through it
       const gc = String(g.creator_address || "").toLowerCase();
-      const shared = !gc || (t?.creator && gc !== t.creator.toLowerCase()) || (launchesBy.get(gc)?.n || 0) > 50;
+      const own = String(t?.creator || t?.sender || "").toLowerCase();
+      const shared = !gc || (own && gc !== own) || (launchesBy.get(gc)?.n || 0) > 50 || (own && (launchesBy.get(own)?.n || 0) > 50);
       if (same > 0 && t?.launchpad !== "registry") add("creator", shared ? "info" : "warn", shared ? `Launcher shared with ${same} GoPlus-flagged honeypot${same > 1 ? "s" : ""}` : `${same} honeypot${same > 1 ? "s" : ""} from the same creator`, shared ? `GoPlus counts ${same} honeypot${same > 1 ? "s" : ""} from ${short(gc) || "the creator address"}, which is a launchpad factory or shared launcher used by many people. It says nothing about this token's own creator. ${src}` : `GoPlus counts ${same} other token${same > 1 ? "s" : ""} from this creator address that it marks as honeypots. ${src}`);
     } else add("goplus", "info", "Second opinion unavailable", "GoPlus had no data for this contract yet (new tokens take a few minutes).");
 
