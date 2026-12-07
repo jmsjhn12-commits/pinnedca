@@ -1,6 +1,6 @@
 {
   "name": "pinnedca",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Which contract is the official one? Check a ticker or a contract address against the PinnedCA registry for Robinhood Chain (chain id 4663).",
   "type": "module",
   "main": "./index.mjs",
@@ -40,6 +40,14 @@
     "memecoin"
   ],
   "license": "MIT",
-  "author": "jmsjhn12-commits",
-  "homepage": "https://pinnedca.xyz"
+  "author": "PinnedCA",
+  "homepage": "https://pinnedca.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jmsjhn12-commits/pinnedca.git",
+    "directory": "sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/jmsjhn12-commits/pinnedca/issues"
+  }
 }
