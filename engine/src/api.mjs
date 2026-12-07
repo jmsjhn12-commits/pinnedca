@@ -247,7 +247,8 @@ export function makeApi(ctx) {
       }
       if (p === "/api/search") {
         const raw = (q.get("q") || "").trim().slice(0, 400);
-        const full = raw.match(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/);
+        // a bare 40-hex address (copied without 0x) is an address, not a ticker
+        const full = /^[0-9a-fA-F]{40}$/.test(raw) ? ["0x" + raw] : raw.match(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/);
         if (full) return send(res, 200, { type: "address", result: { ...(await labels.forAddress(full[0])), claim: claims.openFor(full[0]) } }, cors);
         const part = /^0x([0-9a-fA-F]{2,39})\s*(?:…|\.{2,}|\s)?\s*([0-9a-fA-F]{0,12})$/.exec(raw.replace(/\s+/g, " "));
         if (part && (/…|\.\./.test(raw) || /^0x[0-9a-fA-F]+$/.test(raw))) {
