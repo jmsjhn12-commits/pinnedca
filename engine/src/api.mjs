@@ -205,7 +205,8 @@ export function makeApi(ctx) {
   };
 
   async function staticFile(res, path) {
-    const rel = path === "/" ? "index.html" : decodeURIComponent(path).replace(/^\/+/, "");
+    const ALIAS = { "/": "index.html", "/about": "method.html", "/method": "method.html", "/methodology": "method.html" };
+    const rel = ALIAS[path] || decodeURIComponent(path).replace(/^\/+/, "");
     if (/^brand\/.*\.html$/i.test(rel)) return send(res, 404, "not found");
     const full = normalize(join(config.webDir, rel));
     if (!full.startsWith(normalize(config.webDir))) return send(res, 403, "forbidden");

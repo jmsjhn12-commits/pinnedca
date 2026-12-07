@@ -533,19 +533,36 @@ export function makeMarket({ db, rpc, log = () => {}, ttlMs = 10 * 60_000, fetch
     try { return await fn(); } finally { running--; waiters.shift()?.(); }
   }
 
-  // lite = pools, liquidity and 24h trades only (for comparing many contracts); a full row also answers a lite request
-  async function get(address, { fresh = false, lite = false } = {}) {
-    const a = String(address).toLowerCase();
-    for (const k of lite ? [a, a + ":lite"] : [a]) {
-      const row = getRow.get(k);
-      if (row && !fresh && Date.now() - row.at < ttlMs) return { ...JSON.parse(row.json), cached: true };
-    }
+  // lite = pools, liquidity and 24h trades only (for comparing many contracts); a full row also answers a lite request.
+  // A measurement up to a day old is answered at once, marked stale, and re-measured in the background:
+  // each one costs 15-50 public RPC reads (10-40 s), and a number with its age beats a spinner.
+  const STALE_MS = 24 * 3600_000;
+  function measure(a, lite) {
     const key = lite ? a + ":lite" : a;
     if (inflight.has(key)) return inflight.get(key);
     const p = slot(() => compute(a, lite)).then((m) => { if (m) putRow.run(key, JSON.stringify(m), Date.now()); return m; }).finally(() => inflight.delete(key));
     inflight.set(key, p);
     return p;
   }
+  async function get(address, { fresh = false, lite = false } = {}) {
+    const a = String(address).toLowerCase();
+    let stale = null;
+    for (const k of lite ? [a, a + ":lite"] : [a]) {
+      const row = getRow.get(k);
+      if (!row || fresh) continue;
+      const age = Date.now() - row.at;
+      if (age < ttlMs) return { ...JSON.parse(row.json), cached: true };
+      if (age < STALE_MS && (!stale || row.at > stale.at)) stale = row;
+    }
+    if (stale) {
+      if (waiters.length < 10) measure(a, lite).catch(() => {});
+      return { ...JSON.parse(stale.json), cached: true, stale: true, measuredAt: stale.at };
+    }
+    return measure(a, lite);
+  }
+  // background warm-up (popular tickers): only when nobody is waiting for a measurement
+  const idle = () => running === 0 && waiters.length === 0;
+  const fresh = (address) => { const r = getRow.get(address) || getRow.get(address + ":lite"); return !!r && Date.now() - r.at < ttlMs; };
 
-  return { socials: async (a) => { const t = getTok.get(a.toLowerCase()); return t ? socialsFor(t) : null; }, get, extractSocials, quoteUsd };
+  return { socials: async (a) => { const t = getTok.get(a.toLowerCase()); return t ? socialsFor(t) : null; }, get, idle, fresh, extractSocials, quoteUsd };
 }

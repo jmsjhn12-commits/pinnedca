@@ -428,6 +428,7 @@ async function runSearch(q) {
   remember(q, label);
   { const x = r.type === "address" ? r.result : (r.result.official || r.result.others?.[0] || {}); eye.result({ label: r.result.stockTickerOnly ? "stock" : label, symbol: x.symbol || q.replace(/^\$/, ""), address: x.address || "", others: r.result.sameTicker || 0 }); }
   hydrateMarket(box, seq);
+  { const auto = $("[data-compare][data-auto]", box); if (auto) compareMarkets(auto); }
   hydrateDev(box, seq);
   hydrateContract(box, seq);
   hydrateLarp(box, seq);
@@ -573,7 +574,7 @@ function mktPanel(m) {
   if (!m.issuer && m.launch) h += launchPanel(m.launch);
   if (m.issuer) h += `<p class="mkt-foot">Issued by the asset issuer. Most trading in issuer tokens happens off these DEX pools, so DEX liquidity understates it.</p>`;
   if (m.socialsBorrowedFrom?.length) h += `<div class="warn">${ICON.alert}<span>Lists @${esc(s.x)}, the X account of the official ${m.socialsBorrowedFrom.map((o) => "$" + esc(o.symbol)).join(", ")} contract.</span></div>`;
-  h += `<p class="mkt-foot">Measured on-chain at block ${fmt(m.asOfBlock)}${m.cached ? " (cached)" : ""}.${m.issuer ? "" : " The transfer test is a simulation (eth_call) from a real holder; nothing is sent."}</p>`;
+  h += `<p class="mkt-foot">Measured on-chain at block ${fmt(m.asOfBlock)}${m.stale ? ` · ${ago(m.measuredAt / 1000)} ago, re-measuring now` : m.cached ? " (cached)" : ""}.${m.issuer ? "" : " The transfer test is a simulation (eth_call) from a real holder; nothing is sent."}</p>`;
   return h;
 }
 // ---------- launch forensics: who got the supply in the first 30 seconds ----------
@@ -644,10 +645,10 @@ async function compareMarkets(btn) {
     }
   };
   const draw = () => {
-    const sorted = rows.slice().sort((x, y) => (y.m?.liquidityUsd || 0) - (x.m?.liquidityUsd || 0));
+    const sorted = rows.slice().sort((x, y) => (y.m?.volume24hUsd || 0) - (x.m?.volume24hUsd || 0) || (y.m?.swaps24h || 0) - (x.m?.swaps24h || 0) || (y.m?.liquidityUsd || 0) - (x.m?.liquidityUsd || 0));
     box.innerHTML = `<div class="cmp-table" role="table"><div class="cmp-row head" role="row"><span>Contract</span><span>Liquidity</span><span>24h trades</span><span>24h volume</span><span>Price</span></div>${sorted.map((r) => {
       return `<a class="cmp-row" role="row" href="?q=${esc(r.address)}" data-q="${esc(r.address)}"><span>${avatar(r, 20)}${short(r.address)} <span class="muted">${esc(r.launchpadName || "")}</span></span><span>${!r.m ? "—" : r.m.poolsFound === 0 ? '<span class="muted">No DEX pool</span>' : r.m.liquidityUsd == null ? '<span class="muted">Unpriced</span>' : usd(r.m.liquidityUsd)}</span><span>${r.m ? fmt(r.m.swaps24h) : "—"}</span><span>${r.m ? usd(r.m.volume24hUsd) : "—"}</span><span>${r.m ? usd(r.m.priceUsd) : "—"}</span></a>`;
-    }).join("")}</div><p class="mkt-foot">${rows.length < addrs.length ? `Measured ${rows.length} of ${addrs.length}…` : "Sorted by liquidity. Open a contract for holders and the transfer test. More liquidity doesn't make a contract official: copies sometimes add liquidity to look real."}</p>`;
+    }).join("")}</div><p class="mkt-foot">${rows.length < addrs.length ? `Measured ${rows.length} of ${addrs.length}…` : `The ${addrs.length} newest contracts, most traded in the last 24h first.${rows.some((r) => r.m?.stale) ? " Some numbers are from an earlier measurement and are being refreshed." : ""} Trading volume doesn't make a contract official: copies trade too, and wash trading is cheap. Match the contract with the one the project posts on its own X.`}</p>`;
   };
   await Promise.all([worker(), worker(), worker()]);
   btn.disabled = false;
@@ -728,12 +729,12 @@ function verdictSymbol(r) {
   } else {
     h += `<div class="v-head"><span class="stamp unv">No official</span><div><p class="v-title">No official $${esc(r.key)} yet</p>
       <p class="v-text">${r.sameTicker ? `${r.sameTicker} contract${r.sameTicker > 1 ? "s" : ""} use $${esc(r.key)}${r.similar ? ` and ${r.similar} use a lookalike` : ""}. None has been proven official, so get the contract from the project's own X or website.` : "No contract with this ticker has been indexed."}</p></div></div>`;
-    if (r.first && r.sameTicker > 1) h += `<div class="first-card"><p class="mono-label">Deployed first · ${when(r.first.ts)}</p><div class="table">${row({ ...r.first, label: "unverified", sameTicker: 0, first: true })}</div>
+    if (r.first && r.sameTicker > 1 && !(r.first.creatorLaunches > 50)) h += `<div class="first-card"><p class="mono-label">Deployed first · ${when(r.first.ts)}</p><div class="table">${row({ ...r.first, label: "unverified", sameTicker: 0, first: true })}</div>
       <p class="small">Being first is a clue, not proof: copies sometimes launch before the real project, and the real project sometimes relaunches. Match it against the contract the project posts on its own X or website.${r.first.creatorLaunches >= 20 ? ` <b class="warn-text">Its launcher made ${r.first.creatorLaunches >= 1000 ? "1000+" : r.first.creatorLaunches} tokens.</b>` : ""}</p></div>`;
   }
   if (r.others.length) {
     const pickN = r.others.slice(0, 8).map((o) => ({ address: o.address, label: o.label, launchpadName: o.launchpadName }));
-    h += `<div class="others"><div class="others-head"><p class="mono-label">Other contracts using $${esc(r.key)} · newest first${r.sameTicker > r.others.length ? ` · showing ${r.others.length} of ${fmt(r.sameTicker)}` : ""}</p>${r.others.length > 1 ? `<button class="btn btn-ghost" type="button" data-compare="${esc(JSON.stringify(pickN))}">Compare ${pickN.length} by liquidity</button>` : ""}</div><div class="cmp"></div><div class="table">${r.others.map((o) => row({ ...o, label: o.label, sameTicker: 0 })).join("")}</div></div>`;
+    h += `<div class="others"><div class="others-head"><p class="mono-label">Other contracts using $${esc(r.key)} · newest first${r.sameTicker > r.others.length ? ` · showing ${r.others.length} of ${fmt(r.sameTicker)}` : ""}</p>${r.others.length > 1 ? `<button class="btn btn-ghost" type="button" data-compare="${esc(JSON.stringify(pickN))}"${!r.official && !r.officialForSimilarTicker ? " data-auto" : ""}>Compare ${pickN.length} by trading</button>` : ""}</div><div class="cmp"></div><div class="table">${r.others.map((o) => row({ ...o, label: o.label, sameTicker: 0 })).join("")}</div></div>`;
   }
   return h;
 }

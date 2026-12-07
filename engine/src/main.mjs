@@ -137,3 +137,20 @@ if (config.backfill) {
 
 process.on("SIGINT", () => { server.close(); db.close(); process.exit(0); });
 process.on("SIGTERM", () => { server.close(); db.close(); process.exit(0); });
+
+// Warm the market cache for what buyers search after seeing it on X: the newest contracts of the most-copied tickers.
+// One lite measurement at a time, only while no visitor is waiting, so it never slows a real lookup.
+{
+  const topKeys = db.prepare(`SELECT key, COUNT(*) n FROM tokens INDEXED BY tokens_ts_key WHERE ts >= ? AND meta = 1 AND key <> '' GROUP BY key HAVING n > 1 ORDER BY n DESC LIMIT 12`);
+  const newestOf = db.prepare("SELECT address FROM tokens WHERE key = ? AND meta = 1 AND launchpad <> 'registry' ORDER BY block DESC LIMIT 8");
+  forever("market warm-up", async () => {
+    const keys = topKeys.all(Math.floor(Date.now() / 1000) - 86_400);
+    for (const { key } of keys) for (const { address } of newestOf.all(key)) {
+      if (market.fresh(address)) continue;
+      while (!market.idle()) await sleep(5_000);
+      await market.get(address, { lite: true }).catch(() => {});
+      await sleep(4_000);
+    }
+  }, 15 * 60_000);
+}
+
